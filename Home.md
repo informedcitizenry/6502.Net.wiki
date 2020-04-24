@@ -1,6 +1,6 @@
 ﻿# 6502.Net, A Simple .Net-Based 65xx and Z80 Cross-Assembler
 
-Version 2.1.4
+Version 2.1.5
 
 ## Table of Contents
 
