@@ -1,6 +1,6 @@
 ﻿# 6502.Net, A Simple .Net-Based 65xx and Z80 Cross-Assembler
 
-Version 2.1.5
+Version 2.1.6
 
 ## Table of Contents
 
@@ -309,6 +309,13 @@ Labels and variables can be assigned both numeric values as well as string liter
 WARNING     =   "DO NOT POKE THE LION!"
 
             .string WARNING
+```
+
+Note that all list elements must be of the same type (either numeric or string), and no element within a list can be re-assigned a different type later.
+
+```asm
+    .let myarray = [1,2,3,4]
+	.let myarray[2] = "2" // this will cause an error
 ```
 
 ### Non-code (data) assembly
@@ -2119,6 +2126,12 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Definition</b></td><td>Polar distance.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>pole1, pole2</code></td></tr>
 <tr><td><b>Example</b></td><td><code>.byte hypot(4.0, 3.0) // > 05</code></td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>len</code></td></tr>
+<tr><td><b>Definition</b></td><td>The length (number of elements) of the given symbol.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>symbol name</code></td></tr>
+<tr><td><b>Example</b></td><td><code>mysym = [1,2]:.byte len(mysym) // > 02</code></td></tr>
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>ln</code></td></tr>
