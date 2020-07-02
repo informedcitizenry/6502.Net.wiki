@@ -598,7 +598,7 @@ All non-string operands are treated as math or conditional expressions.The order
 | Operator      | Meaning                                |
 | :-----------: | -------------------------------------- |
 | ~             | Bitwise complementary                  |
-| <             | Extract significant byte               |
+| <             | Extract Least significant (first) byte |
 | >             | Extract Most significant (second) byte |
 | &             | Extract Word (first two bytes) value   |
 | ^             | Extract Bank (third) byte              |
