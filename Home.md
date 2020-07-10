@@ -1,6 +1,6 @@
 ﻿# 6502.Net, A Simple .Net-Based 65xx and Z80 Cross-Assembler
 
-Version 2.1.6
+Version 2.1.7
 
 ## Table of Contents
 
@@ -2233,24 +2233,15 @@ message     .cstring "HELLO, HIGH CODE!"
 6502.Net accepts several arguments, requiring at least one. If no option flag precedes the argument, it is considered an input file. Multiple input files can be assembled. If no output file is specified, source is assembled to `a.out` within the current working directory. Below are the available option flags and their parameters. Mono users note for the examples you must put `mono` in front of the executable.
 
 <table>
-<tr><td><b>Option</b></td><td><code>-o</code></td></tr>
-<tr><td><b>Alias</b></td><td>--output</td></tr>
-<tr><td><b>Definition</b></td><td>Output the assembly to the specified output file. A valid output filename is a required parameter.</td></tr>
-<tr><td><b>Parameter</b></td><td><code>filename</code></td></tr>
-<tr><td><b>Example</b></td><td>
-<pre>
-6502.Net.exe myasm.asm -o myoutput
-6502.Net.exe myasm.asm -output=myoutput
-</pre>
-</td></tr>
-</table>
-<table>
-<tr><td><b>Option</b></td><td><code>-b</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>--big-endian</code></td></tr>
-<tr><td><b>Definition</b></td><td>Assemble multi-byte values in big-endian order (highest order magnitude first).</td></tr>
+<tr><td><b>Option</b></td><td><code>-a</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--no-assembly</code></td></tr>
+<tr><td><b>Definition</b></td><td>Suppress assembled bytes from assembly listing.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
-<pre>6502.Net.exe myasm.asm -b -o bigend.bin</pre>
+<pre>
+6502.Net.exe myasm.asm -a -L mylist.asm
+6502.Net.exe myasm.asm --no-assembly --list=mylist.asm
+</pre>
 </td></tr>
 </table>
 <table>
@@ -2285,6 +2276,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Parameter</b></td><td><code>cpu</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
+6502.Net.exe mysupernesgame.asm -C 65816
 6502.Net.exe myspeccyproggy.asm --cpu=z80
 </pre>
 </td></tr>
@@ -2300,7 +2292,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Option</b></td><td><code>--config</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set options from a JSON-formatted config file.</td></tr>
+<tr><td><b>Definition</b></td><td>Set options from a configuration. See the <a href="#building-from-a-configuration-file">section below</a> on usage.</td></tr>
 <tr><td><b>Parameter</b></td><td><code>config file</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>6502.Net.exe --config make.json</pre>
@@ -2316,8 +2308,32 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>-d</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--no-disassembly</code></td></tr>
+<tr><td><b>Definition</b></td><td>Suppress disassembly from assembly listing.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm -d -L mylist.asm
+6502.Net.exe myasm.asm --no-disassembly --list=mylist.asm
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>-E</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--error</code></td></tr>
+<tr><td><b>Definition</b></td><td>Dump all errors to file.</td></tr>
+<tr><td><b>Parameter</b></td><td><code>filename</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm buggy.a -E error.txt
+6502.Net.exe myasm.asm buggy.a --error=error.txt
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>--format</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Alias</b></td><td>--arch</td></tr>
 <tr><td><b>Definition</b></td><td>Specify the format of the binary output. Different options are available depending on the CPU being targeted, while some are available to either. The default is <code>cbm</code> for 6502 and flat for Z80. The options:
     <ul>
         <li>65xx
@@ -2351,8 +2367,8 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--help</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Option</b></td><td><code>-h</code></td></tr>
+<tr><td><b>Alias</b></td><td>--help,-?</td></tr>
 <tr><td><b>Definition</b></td><td>Print all command-line options to console output.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
@@ -2362,49 +2378,24 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>-q</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>--quiet</code></td></tr>
-<tr><td><b>Definition</b></td><td>Assemble in quiet mode, with no messages sent to console output, including errors and warnings.</td></tr>
-<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Option</b></td><td><code>-I</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--include-path</code></td></tr>
+<tr><td><b>Definition</b></td><td>Include path for processing input files.</td></tr>
+<tr><td><b>Parameter</b></td><td><code>pathname</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe -q myasm.asm
-6502.Net.exe --quiet myasm.asm
+6502.Net.exe myasm.asm myasm.asm -I /project/game/src
+6502.Net.exe myasm.asm myasm.asm --include-path=/project/game/src
 </pre>
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>-w</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>--no-warn</code></td></tr>
-<tr><td><b>Definition</b></td><td>Suppress the display of all warnings.</td></tr>
-<tr><td><b>Parameter</b></td><td>None</td></tr>
-<tr><td><b>Example</b></td><td>
-<pre>
-6502.Net.exe -w myasm.asm
-6502.Net.exe --no-warn myasm.asm
-</pre>
-</td></tr>
-</table>
-<table>
-<tr><td><b>Option</b></td><td><code>--wnoleft</code></td></tr>
+<tr><td><b>Option</b></td><td><code>--ignore-colons</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Suppress warnings for lines where whitespaces precede labels.</td></tr>
-<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Ignore colons as new line delimitters in semi-colon commons. For backwards compatibility with previous versions of 6502.Net where semi-colon line comments ignored colons.</td></tr>
+<tr><td><b>Parameter</b></td><td><code>None</code></td></tr>
 <tr><td><b>Example</b></td><td>
-<pre>
-6502.Net.exe --wnoleft myasm.asm
-</pre>
-</td></tr>
-</table>
-<table>
-<tr><td><b>Option</b></td><td><code>--werror</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Treat all warnings as errors.</td></tr>
-<tr><td><b>Parameter</b></td><td>None</td></tr>
-<tr><td><b>Example</b></td><td>
-<pre>
-6502.Net.exe --werror myasm.asm
-</pre>
+<pre>6502.Net.exe myasm.asm --ignore-colons</pre>
 </td></tr>
 </table>
 <table>
@@ -2432,26 +2423,26 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>-a</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>--no-assembly</code></td></tr>
-<tr><td><b>Definition</b></td><td>Suppress assembled bytes from assembly listing.</td></tr>
-<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Option</b></td><td><code>-o</code></td></tr>
+<tr><td><b>Alias</b></td><td>--output</td></tr>
+<tr><td><b>Definition</b></td><td>Output the assembly to the specified output file. A valid output filename is a required parameter.</td></tr>
+<tr><td><b>Parameter</b></td><td><code>filename</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe myasm.asm -a -L mylist.asm
-6502.Net.exe myasm.asm --no-assembly --list=mylist.asm
+6502.Net.exe myasm.asm -o myoutput
+6502.Net.exe myasm.asm -output=myoutput
 </pre>
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>-d</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>--no-disassembly</code></td></tr>
-<tr><td><b>Definition</b></td><td>Suppress disassembly from assembly listing.</td></tr>
+<tr><td><b>Option</b></td><td><code>-q</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--quiet</code></td></tr>
+<tr><td><b>Definition</b></td><td>Assemble in quiet mode, with no messages sent to console output, including errors and warnings.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe myasm.asm -d -L mylist.asm
-6502.Net.exe myasm.asm --no-disassembly --list=mylist.asm
+6502.Net.exe -q myasm.asm
+6502.Net.exe --quiet myasm.asm
 </pre>
 </td></tr>
 </table>
@@ -2468,6 +2459,18 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>-V</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--version</code></td></tr>
+<tr><td><b>Definition</b></td><td>Prints the current version of 6502.Net.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe -V
+6502.Net.exe --version
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>--verbose-asm</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Make the assembly listing verbose. If the verbose option is set then all non-assembled lines are included, such as blocks and comment blocks.</td></tr>
@@ -2477,13 +2480,36 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--version</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Print the current version of 6502.Net to console output.</td></tr>
+<tr><td><b>Option</b></td><td><code>-w</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--no-warn</code></td></tr>
+<tr><td><b>Definition</b></td><td>Suppress the display of all warnings.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe --version
+6502.Net.exe -w myasm.asm
+6502.Net.exe --no-warn myasm.asm
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>--werror</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Treat all warnings as errors.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe --werror myasm.asm
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>--wleft</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Issue warnings about whitespaces before labels.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe --wnoleft myasm.asm
 </pre>
 </td></tr>
 </table>
@@ -2541,8 +2567,6 @@ A typical scenario though would probably like this:
     "outputFile": "program.bin"
 }
 ```
-
-
 
 ### 6502 Illegal Mnemonics
 
