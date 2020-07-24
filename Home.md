@@ -1,6 +1,6 @@
 ﻿# 6502.Net, A Simple .Net-Based 65xx and Z80 Cross-Assembler
 
-Version 2.1.7.1
+Version 2.1.8
 
 ## Table of Contents
 
@@ -613,6 +613,18 @@ All non-string operands are treated as math or conditional expressions.The order
 
 routine     lda &long_address   // load the absolute value of long_address
                                 // (truncate bank byte) into accummulator
+```
+
+One note about the byte extraction operators: A recent update has changed how these expressions are evaluated. Previously an extractor operator was treated with the highest order of operation in an expression, but now extractions are evaluated at the end of an expression, a behavior in accordance with other popular 6502-based assemblers. So, for instance the expression
+
+```asm
+			lda #<messages*2
+```
+
+would subtract 1 from the LSB of the address called `messages`. Now, the entire expression is treated as one and the LSB is taken. A simple code refactor would be:
+
+```asm
+			lda #(<messages)*2
 ```
 
 #### Built-in Functions
