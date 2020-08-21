@@ -743,14 +743,14 @@ zpvar2	.byte ?
 zpvar3	.byte ?
 
 		.section "text"
-		cld
-		lda #0
-		sta 54280
-		sta 54281
-		// ...
+		lda zpvar1
+		sta screen
+		sta colors
+		
 		
 		.section "bss"
 screen	.fill 1000
+		.align 256
 colors	.fill 1000
 		
 ```
