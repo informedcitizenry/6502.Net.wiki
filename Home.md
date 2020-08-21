@@ -1,10 +1,9 @@
-﻿# 6502.Net, A Simple .Net-Based 65xx and Z80 Cross-Assembler
+﻿# 6502.Net, A .Net-Based 65xx and Z80 Cross-Assembler
 
-Version 2.1.8.1
+Version 2.2
 
 ## Table of Contents
 
-- [Introduction](#introduction)
 - [Overview](#overview)
 - [General Features](#general-features)
   - [Assembly Statements](#assembly-statements)
@@ -32,6 +31,10 @@ Version 2.1.8.1
   - [Built-in functions](#built-in-functions)
   - [Math and Logical Constants](#math-and-logical-constants)
 - [Addressing Model](#addressing-model)
+  - General (#general)
+  - Relocatable Code (#images-with-relocatable-code)
+  - Program Banks (#banks)
+  - Sections (#sections)
 - [Macros and Custom Functions](#macros-and-custom-functions)
   - [Macros](#macros)
   - [Functions](#functions)
@@ -61,14 +64,13 @@ Version 2.1.8.1
   - [Reserved Words](#reserved-words)
 - [Licensing and Legal](#licensing-and-legal)
 
-## Introduction
-
-The 6502.Net Macro Assembler is a simple cross-assembler targeting several CPUs from the 8-bit era of computing including the MOS 6502 and its variants, as well as the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1.
-
 ## Overview
 
-The 6502.Net assembler is simple to use. Invoke it from a command line with the assembly source and (optionally) the output filename in the parameters. For instance, a `/6502.Net.exe myprg.asm` command will output assembly listing in `myprgm.asm` to binary output. To specify output file name use the `-o <file>` or `--output=<file>` option, otherwise the default output filename will be `a.out`.
-You can specify as many source files as assembly input as needed. For instance, `6502.Net.exe mylib.asm myprg.asm` will assemble both the `mylib.asm` and `myprgm.asm` files sequentially to output. Be aware that if both files define the same symbol an assembler error will result.
+
+The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the MOS 6502 and its variants, as well as the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1. 
+
+6502.Net is a multi-pass assembler that supports symbolic and macro assembly, as well as advanced features like conditional and iterative assembly. Invoke it from a command line with the assembly source and (optionally) the output filename in the parameters. For instance, a `/6502.Net.exe myprg.asm` command will output assembly listing in `myprgm.asm` to binary output. To specify output file name use the `-o <file>` or `--output=<file>` option, otherwise the default output filename will be `a.out`.
+You can specify as many source files as assembly input as needed. 
 
 ### General Features
 
@@ -274,8 +276,8 @@ Variables are named symbols like labels, but whose values can be changed as ofte
 Unlike labels, variables cannot be referenced in other expressions before they are declared, since variables are not preserved between passes.
 
 ```asm
-            .let y = x  
-            .let x = 3
+            .let i = j
+            .let j = 3
 ```
 
 In the above example, the assembler would error assuming `x` has never been declared before.
@@ -349,9 +351,9 @@ jump        .word sub1, sub2, sub3, sub4
 The `.addr` and `.rta` directives are the same as `.word`, but `.rta` is the expression minus one. This is useful for doing an "rts jump" in 65xx-based code:
 
 ```asm
-            lda #>jump  // high byte ($07)
+            lda jump+1  // high byte ($07)
             pha
-            lda #<jump  // low byte ($ff)
+            lda jump    // low byte ($ff)
             pha
             rts         // do the jump
 jump        .rta $0800  // = $07ff
@@ -367,7 +369,7 @@ atpage      .align 256  // The program counter is guaranteed to be at a page bou
 
 #### Uninitialized data
 
-Sometimes it is desirable to direct the assembler to make a label reference an address, but without assembling bytes at that address. For instance, variables used by the program. Use the `?` instead of an expression:
+Sometimes it is desirable to direct the assembler to make a label reference an address, but without assembling bytes at that address. For instance, variables used by the program. Use the `?` keyword in place of an expression:
 
 ```asm
 highscore   .dword ?    // set the symbol highscore to the program counter,
@@ -411,9 +413,9 @@ Many traditional assemblers allow programmers to use their character and value s
 
 ```asm
             .byte "H"       // okay
-            .dword "HELLO"  // also okay, .dword can accomodate 4 ASCII bytes
+            .dword "HELP"   // also okay, .dword can accomodate 4 ASCII bytes
             .byte 'H','I'   // still ok--two different literals
-            .byte "HELLO"   // will error out
+            .byte "HELP"    // will error out
 ```
 
 Generally, therefore, it is best to use the string commands for processing character string literals.
@@ -621,7 +623,7 @@ One note about the byte extraction operators: A recent update has changed how th
 			lda #<messages*2
 ```
 
-would subtract 1 from the LSB of the address called `messages`. Now, the entire expression is treated as one and the LSB is taken. A simple code refactor would be:
+would multiply the LSB of the address called `messages` by 2. Now, the entire expression is treated as one and the LSB is taken. To emit according to the previous way, a simple code refactor would be:
 
 ```asm
 			lda #(<messages)*2
@@ -635,7 +637,7 @@ Several built-in math functions that can also be called as part of the expressio
             lda #sqrt(25)
 ```
 
-See the section below on functions for a full list of available functions, as well as how to define custom funcctions.
+See the [section below](#built-in-functions) on functions for a full list of available functions.
 
 #### Math and Logical Constants
 
@@ -658,14 +660,16 @@ Note that no labels or variables can share these names as they are considered re
 
 ## Addressing Model
 
-By default, programs start at address 0, but you can change this by setting the program counter before the first assembled byte. 6502.Net uses the `*` symbol for the program counter, the current address at which the instruction is evaluated. The assignment can be either a constant or expression:
+### General
+
+By default, programs start at address 0. As assembly continues, the program counter advances automatically, but you can change this by setting the program counter before the first assembled byte. 6502.Net uses the `*` symbol for the program counter, the current address at which the instruction is evaluated. It can be assigned, and the assignment can be either a constant or expression:
 
 ```asm
             * = ZP + 1000       // program counter now 1000 bytes offset from
                                 // the value of the constant ZP
 ```
 
-As assembly continues, the program counter advances automatically. You can manually move the program counter forward, but keep in mind doing so will create a gap that will be filled if any bytes are added to the assembly from that point forward. For instance, consider:
+Keep in mind that manually moving the program counter forward like this after assembly has started will create a gap that will be filled if any bytes are added to the assembly from that point forward. For instance, consider:
 
 ```asm
             * = $1000
@@ -676,9 +680,11 @@ As assembly continues, the program counter advances automatically. You can manua
             rst $00
 ```
 
-This will output 4096 bytes, with 4091 zeros. So this generally is not recommended unless this is the desired result.
+This will output 4101 bytes, with 4095 zeros between the two sets of instructions. Even if this is the desired result, the intent may still be unclear, so a `.fill` or `.align` directive might be better in that case.
 
-To move the program counter forward for the purposes having the symbols use an address space that code will be relocated to later, you can use the `.relocate` directive:
+### Images With Relocatable Code
+
+To move the program counter forward for the purposes having the symbols use an address space that code will be relocated to later, use the `.relocate` directive:
 
 ```asm
             * = $0200
@@ -718,6 +724,51 @@ torelocate:
             ;; done with movable code, do final cleanup
 finish      rts
 ```
+
+Bytes are assembled sequentially, but the addresses within the `.relocate` and `.endrelocate` block are calculated with respect to the relocation start address.
+
+### Sections
+
+To help organize your code you can also break it up into sections, named memory segments with defined start and end addresses. Sections are first defined before any assembly occurs with the `.dsection` directive, and then are invoked in the main source with the `.section` directive.
+
+```asm
+		.dsection "zp", $02, $100
+		.dsection "text", $c000,$d000
+		.dsection "data", $1000,$2000
+		.dsection "bss", $2000,$a000
+		
+		.section "zp"
+zpvar1	.byte ?
+zpvar2	.byte ?
+zpvar3	.byte ?
+
+		.section "text"
+		cld
+		lda #0
+		sta 54280
+		sta 54281
+		// ...
+		
+		.section "bss"
+screen	.fill 1000
+colors	.fill 1000
+		
+```
+
+Note that in the example above, even though the "text" section is after the "bss" section in memory, the source comes first, as the assembler keeps track internally where in memory the section begins and ends. The Program Counter can be assigned within a section, and relocatable code can be defined as well. If assembly crosses the section boundary, an error is issued.
+
+```asm
+		.dsection "engine", $1000, $3000
+		.section "engine"
+		
+		// this will error:
+		* = $3000
+		
+		// so would this:
+		.relocate $4000
+```
+
+### Banks
 
 For better support for systems that can access memory outside the 64K space, the `.bank` directive can be used to specify the current program bank. See the 65816-specific section [below](#65816-specific-directives) for more information.
 
@@ -767,7 +818,7 @@ today       .macro
             .string "Today is @{1}"
             .endmacro
 
-        // Expansion of ".today Tuesday""
+        // Expansion of .today "Tuesday"
             .string "Today is Tuesday"
 ```
 
@@ -817,6 +868,8 @@ The `.goto` directive will set the assembler to the labeled line specified in th
         ... // stuff that won't be assembled
 code_end    rts
 ```
+
+Note that labels inside other blocks (such as scoped blocks) are not recognized as valid destinations for `.goto`.
 
 ### Conditional Assembly
 
@@ -913,7 +966,7 @@ Repetitions can also be handled in while and for/next loops, where source can be
 Initialization nor conditional operands are not required, but the iteration is.
 
 ```asm
-            .let c = 0;
+            .let c = 3;
             .let n = 1;
             .for , n < 10 , n = n + 1
                 .if c == 3
@@ -925,18 +978,20 @@ Initialization nor conditional operands are not required, but the iteration is.
             outputs:
 
             6
-            11
+            12
             */
 ```
 
 If required, loops can be broken out of using the `.break` directive, or continue to the next iteration using the `.continue` directive:
 
 ```asm
-            .for i = 0, i < 256, i = i + 1
+			* = $900
+            .for i = 0, i < 512, i = i + 1
                 .if * >= $1000
                     .break          // make sure assembly does not go past $1000
                 .elseif * >= $900 && * <= $980
-                    .continue       // skip lower 128 iterations.
+					nop
+                    .continue       // nop lower 128 iterations
                 .endif
                 lda #'A'
                 jsr $ffd2
@@ -966,7 +1021,7 @@ By default, 6502.Net "thinks" like a 6502 assembler, compiling only the publishe
             slo (zpvar,x)
 ```
 
-There are eight options for the `.cpu` directive: `6502`, `6502i`, `65C02`, `65CS02`, `R65C02`, `W65C02`, `65CE02` and `65816`. `6502` is default. (NOTE: `Z80` is not an available option, nor will the `.cpu` directive work if the assembler is in Z80 mode.) You can also select the cpu in the command line by passing the `--cpu` option (detailed below). Note that only one CPU target can be selected at a time, though the 65C02 and 65CE02 are supersets of the 6502, and the 65816 and 65CE02 are in turn supersets of both the 65C02 and 6502, so those CPUs will recognize the base 6502 mnemonics.
+There are eight options for the `.cpu` directive: `6502`, `6502i`, `65C02`, `65CS02`, `R65C02`, `W65C02`, `65CE02` and `65816`. `6502` is default. (NOTE: `Z80` is not an available option, nor will the `.cpu` directive work if the assembler is in Z80 mode.) You can also select the cpu in the command line by passing the `--cpu` option ([detailed below](#command-line-options)). Note that only one CPU target can be selected at a time, though the 65C02 and 65CE02 are supersets of the 6502, and the 65816 and 65CE02 are in turn supersets of both the 65C02 and 6502, so those CPUs will recognize the base 6502 mnemonics.
 
 ### Addressing Mode Sizes
 
@@ -976,14 +1031,15 @@ Because the 65xx architecture uses differing addressing modes for the same mnemo
             $c000
 
             // zero-page loadA
-            lda 42          ; > .c000 a5 2a
+            lda 42          // > .c000 a5 2a
 
             // absolute loadA
-            lda [16] 42     ; > .c002 ad 2a 00
+            lda [16] 42     // > .c002 ad 2a 00
 
             // long jsr to bank 0 $ffd2
-            jsr [24] $ffd2  ; > .c005 22 d2 ff 00
+            jsr [24] $ffd2  // > .c005 22 d2 ff 00
 ```
+This width specifier is unavailable for Z80 assembly.
 
 ### Pseudo Branch Instructions
 
@@ -1017,7 +1073,7 @@ Immediate mode on the 65816 can emit different output based on the expected size
 
             .x16
             ldy #$1000
-            jml $1012000
+            jml $101200
 ```
 
 Eight-bit modes for registers are default.
@@ -1438,15 +1494,9 @@ done    rts
 <table>
 <tr><td><b>Name</b></td><td><code>.comment</code>/<code>.endcomment</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set a multi-line comment block. NOTE: This directive is deprecated. /* and */ should be used for multi-line comments instead.</td></tr>
+<tr><td><b>Definition</b></td><td>Set a multi-line comment block. NOTE: This directive is no longer recognized. /* and */ should be used for multi-line comments instead.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
-<pre>
-    .comment
-    My code pre-amble
-    .endcomment
-</pre>
-</td></tr>
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>.cpu</code></td></tr>
@@ -1466,7 +1516,7 @@ done    rts
 <tr><td><b>Name</b></td><td><code>.default</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Used in switch blocks for the default case. A corresponding <code>.break</code> is required. Note that default cases are optional.</td></tr>
-<tr><td><b>Arguments</b></td><td>None.</td></tr>
+<tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
         .switch *
@@ -1481,9 +1531,20 @@ done    rts
 </td></tr>
 </table>
 <table>
+<tr><td><b>Name</b></td><td><code>.dsection</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>define a named code section. Sections must be defined before they are used, and before any other code is assembled.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>"name", start, end</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        .dsection "zp", $02, $100
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Name</b></td><td><code>.echo</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Send a message to the console output. Note if the assembler
+<tr><td><b>Definition</b></td><td>Send a message to the console output on final pass. Note if the assembler
 is in quiet mode, no output will be seen.</td></tr>
 <tr><td><b>Arguments</b></td><td>message</td></tr>
 <tr><td><b>Example</b></td><td>
@@ -1618,7 +1679,7 @@ start       ; same as start .equ *
 <table>
 <tr><td><b>Name</b></td><td><code>.for</code>/<code>.next</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Repeat until codition is met. The iteration variable can be used in source like any other variable. The initialization and conditional expression can both be blank, and multiple iteration expressions can be specified, but at least one is required.</td></tr>
+<tr><td><b>Definition</b></td><td>Repeat until codition is met. The iteration variable can be used in source like any other variable. Like all symbols in a block, the iteration variable will be within the block's own scope, unless a variable with the same name exists at a higher scope. The initialization and conditional expression can both be blank, and multiple iteration expressions can be specified, but at least one is required.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>[init_expression[, condition, ],iteration_expression[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1676,7 +1737,7 @@ GLOBAL_LABEL    .global 33
 <table>
 <tr><td><b>Name</b></td><td><code>.goto</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Go to the specified label and resume assembly there.</td></tr>
+<tr><td><b>Definition</b></td><td>Go to the specified label and resume assembly there. Scoped labels are not supported.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>label</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1709,8 +1770,9 @@ INIT            xor a,a
 <tr><td><b>Example</b></td><td>
 <pre>
       .initmem $ea
+	  nop
       .fill 10 
-      lda #0   // 10 nops before here
+      lda #0   // 11 nops before here
 </pre>
 </td></tr>
 </table>
@@ -1731,7 +1793,7 @@ boundscheck .function amount, bound
 <table>
 <tr><td><b>Name</b></td><td><code>.let</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Declares and assigns or re-assigns a variable to the given expression. Labels cannot be redefined as variables, and vice versa. In addition, variables cannot be forward-referenced, as the variable table is reset each pass.</td></tr>
+<tr><td><b>Definition</b></td><td>Declares and assigns or re-assigns a variable to the value of the given expression. Labels cannot be redefined as variables, and vice versa. In addition, variables cannot be forward-referenced, as the variable table is reset each pass.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>expression</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1817,7 +1879,7 @@ print       .macro  value = 13, printsub = $ffd2
 <code>"&lt;start&gt;&lt;end&gt;"</code>,<code>code</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-      .encoding myencoding
+      .encoding "myencoding"
       .map "A", "a"
       .map "π", $5e
       .byte 'A', 'π' ;; >> 61 5e
@@ -1949,6 +2011,18 @@ message     .cstring "HELLO, HIGH CODE!"
          inx
          rts
         */
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.section</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Set the binary output to assemble to the specified section.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>name</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        .section "text"
+        ldx #0	// if "text" starts at $c000, this instruction will assemble there.
 </pre>
 </td></tr>
 </table>
@@ -2269,6 +2343,24 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>--createconfig</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>None</code></td></tr>
+<tr><td><b>Definition</b></td><td>Create a config file. See the <a href="#building-from-a-configuration-file">section below</a> on config files. The following options are available:
+<ul>
+	<li><code>a[rgs]</code> - Create a config file from passed arguments</li>
+	<li><code>f[ull]</code> - Create a config template with full options</li>
+	<li><code>m[in]</code> - Create a config template with miminal options</li>
+	<li><code>s[chema]</code> - Dump the config file schema</li>
+</ul>
+</td></tr>
+<tr><td><b>Parameter</b></td><td><code>option</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe mycsasm.asm --createconfig=a
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>-c</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>--cpu</code></td></tr>
 <tr><td><b>Definition</b></td><td>Direct the assembler to the given cpu target By default, 6502.Net targets only legal 6502 instructions. The following options are available:
@@ -2332,6 +2424,15 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>--dsections</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Define one or more sections.</td></tr>
+<tr><td><b>Parameter</b></td><td><code>&lt;name&gt;,&lt;starts&gt;,&lt;ends&gt;</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>6502.Net.exe --dsections=zp,$02,$100 bss,$033c,$03ff myasm.asm -o myoutput</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>-E</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>--error</code></td></tr>
 <tr><td><b>Definition</b></td><td>Dump all errors to file.</td></tr>
@@ -2345,7 +2446,7 @@ message     .cstring "HELLO, HIGH CODE!"
 </table>
 <table>
 <tr><td><b>Option</b></td><td><code>--format</code></td></tr>
-<tr><td><b>Alias</b></td><td>--arch</td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Specify the format of the binary output. Different options are available depending on the CPU being targeted, while some are available to either. The default is <code>cbm</code> for 6502 and flat for Z80. The options:
     <ul>
         <li>65xx
@@ -2379,8 +2480,8 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>-h</code></td></tr>
-<tr><td><b>Alias</b></td><td>--help,-?</td></tr>
+<tr><td><b>Option</b></td><td><code>--help</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Print all command-line options to console output.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
@@ -2471,13 +2572,23 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>-V</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>--version</code></td></tr>
+<tr><td><b>Option</b></td><td><code>--dsections</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Define one or more sections.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm --dsections=zp,$02,$100 text,$0801,$a000
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>--version</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Prints the current version of 6502.Net.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe -V
 6502.Net.exe --version
 </pre>
 </td></tr>
@@ -2528,43 +2639,7 @@ message     .cstring "HELLO, HIGH CODE!"
 
 ### Building from a Configuration File
 
-To simplify handling of build options, using `--config` option allows to pre-configure the assembler so that options are set in a configuration file. The file format is a JSON string. A complete configuration looks like this:
-
-```json
-{
-    "caseSensitive":false,
-    "defines":[
-        "LABEL1=SOMETHING"
-    ],
-    "includePath":"/includes",
-    "listingOptions":{
-        "labelPath":"labeldump.asm",
-        "listPath":"source_list.asm",
-        "noAssembly":false,
-        "noDisassembly":false,
-        "noSource":false,
-        "verbose":false
-    },
-    "loggingOptions":{
-        "checksum":false,
-        "errorPath":"errors.txt",
-        "noWarnings":false,
-        "quietMode":false,
-        "warningsAsErrors":false,
-        "warnLeft":true
-    },
-    "outputFile":"program.bin",
-    "sources":[
-        "source.asm"
-    ],
-    "target":{
-        "binaryFormat":"cbm",
-        "cpu":"6502"
-    }
-}
-```
-
-A typical scenario though would probably like this:
+To simplify handling of build options, using `--config` option allows to pre-configure the assembler so that options are set in a configuration file. The file format is a JSON string. A typical configuration might like this:
 
 ```json
 {
@@ -2579,6 +2654,43 @@ A typical scenario though would probably like this:
     "outputFile": "program.bin"
 }
 ```
+You can also have 6502.Net generate a config file for you by passing the `--createconfig` option and specifying the template. The command line options below:
+```
+6502.Net.exe mysource.s /lib/mylib.s --output=myoutput.bin --error=errors.txt --list=mylistfile.s --format=cbm --cpu=6502i --dsections=zp,$02,$100 text,$0801,$a000 --createconfig=a
+```
+will produce a file called "config.json" in the assembly output path with the following contents:
+```json
+{
+    "listingOptions": {
+        "listPath": "mylistfile.s"
+    },
+    "loggingOptions": {
+        "errorPath": "errors.txt"
+    },
+    "outputFile": "myoutput.bin",
+    "sources": [
+        "mysource.s",
+        "/lib/mylib.s"
+    ],
+    "sections": [
+        {
+            "name": "zp",
+            "starts": "$02",
+            "ends": "$100"
+        },
+        {
+            "name": "text",
+            "starts": "$0801",
+            "ends": "$a000"
+        }
+    ],
+    "target": {
+        "binaryFormat": "cbm",
+        "cpu": "6502i"
+    }
+}
+```
+Pass `f` or `full` to the `--createconfig` option to generate a template with full config options.
 
 ### 6502 Illegal Mnemonics
 
@@ -2690,6 +2802,9 @@ MATH_PI,sp,true,UINT8_MIN,UINT8_MAX,UINT16_MIN,UINT16_MAX,UINT24_MIN,UINT24_MAX,
 
 ## Licensing and Legal
 
-See LICENSE for full license information. 
+6502.Net, (c) 2017-2020 informedcitizenry <informedcitizenry@gmail.com>. 
+CommandLineParser, (c) 2005 - 2015 Giacomo Stelluti Scala & Contributors
+Newtonsoft.Json, (c) 2007 James Newton-King
 
-6502.Net (C) 2017-2020 informedcitizenry <informedcitizenry@gmail.com>. 
+
+See LICENSE and LICENSE-3RD-PARTY for full license information. 
