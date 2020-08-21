@@ -2572,17 +2572,6 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--dsections</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Define one or more sections.</td></tr>
-<tr><td><b>Parameter</b></td><td>None</td></tr>
-<tr><td><b>Example</b></td><td>
-<pre>
-6502.Net.exe myasm.asm --dsections=zp,$02,$100 text,$0801,$a000
-</pre>
-</td></tr>
-</table>
-<table>
 <tr><td><b>Option</b></td><td><code>--version</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Prints the current version of 6502.Net.</td></tr>
