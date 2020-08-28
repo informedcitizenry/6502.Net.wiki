@@ -1,6 +1,6 @@
-﻿# 6502.Net, A .Net-Based 65xx and Z80 Cross-Assembler
+# 6502.Net, A .Net-Based 65xx and Z80 Cross-Assembler
 
-Version 2.2
+Version 2.2.1
 
 ## Table of Contents
 
@@ -28,7 +28,7 @@ Version 2.2
 - [Mathematical and Conditional Operations](#mathematical-and-conditional-operations)
   - [Binary Operations](#binary-operations)
   - [Unary Operations](#unary-operations)
-  - [Built-in functions](#built-in-functions)
+  - [Built-in functions](#math-functions)
   - [Math and Logical Constants](#math-and-logical-constants)
 - [Addressing Model](#addressing-model)
   - [General](#general)
@@ -629,7 +629,7 @@ would multiply the LSB of the address called `messages` by 2. Now, the entire ex
 			lda #(<messages)*2
 ```
 
-#### Built-in Functions
+#### Math Functions
 
 Several built-in math functions that can also be called as part of the expressions.
 
@@ -637,7 +637,7 @@ Several built-in math functions that can also be called as part of the expressio
             lda #sqrt(25)
 ```
 
-See the [section below](#built-in-functions) on functions for a full list of available functions.
+See the [section below](#built-in-functions) on functions for a full list of available built-in functions, including those for determining symbol length and string formatting.
 
 #### Math and Logical Constants
 
@@ -732,10 +732,11 @@ Bytes are assembled sequentially, but the addresses within the `.relocate` and `
 To help organize your code you can also break it up into sections, named memory segments with defined start and end addresses. Sections are first defined before any assembly occurs with the `.dsection` directive, and then are invoked in the main source with the `.section` directive.
 
 ```asm
-		.dsection "zp", $02, $100
+		.dsection "zp",     $02, $100
+		.dsection "bss",  $2000,$8000
+		.dsection "data", $8000,$a000
 		.dsection "text", $c000,$d000
-		.dsection "data", $1000,$2000
-		.dsection "bss", $2000,$a000
+		
 		
 		.section "zp"
 zpvar1	.byte ?
@@ -747,15 +748,19 @@ zpvar3	.byte ?
 		sta screen
 		sta colors
 		
-		
+
 		.section "bss"
 screen	.fill 1000
 		.align 256
 colors	.fill 1000
+
+
+		.section "data"
+message	.cstring "SOME MESSAGE"
 		
 ```
 
-Note that in the example above, even though the "text" section is after the "bss" section in memory, the source comes first, as the assembler keeps track internally where in memory the section begins and ends. The Program Counter can be assigned within a section, and relocatable code can be defined as well. If assembly crosses the section boundary, an error is issued.
+Note that in the example above, even though the "bss" section precedes the "text" section in memory, the latter will assemble first. The assembler keeps track internally where in memory sections begin and end. The Program Counter can be assigned within a section, and relocatable code can be defined as well, but any assembly or re-assignment to the Program Counter that causes it to cross the section boundary will cause an error.
 
 ```asm
 		.dsection "engine", $1000, $3000
@@ -770,7 +775,19 @@ Note that in the example above, even though the "text" section is after the "bss
 
 ### Banks
 
-For better support for systems that can access memory outside the 64K space, the `.bank` directive can be used to specify the current program bank. See the 65816-specific section [below](#65816-specific-directives) for more information.
+In certain cases, since the Program Counter itself cannot go past the 64K boundary, it is necessary to change bank addressing using the `.bank` directive. This is particularly useful for 65816 long address instructions:
+
+```asm
+			.cpu "65816"
+            mvn here,there
+            jsl bank1_addr  // > 22 00 10 01
+            ...
+            .bank 1
+            *= $1000
+bank1_addr  jmp bank1_addr  // > 4c 00 10
+```
+
+Note that if a symbol pointing to an address is in the same bank as the Program Counter, it will be treated like a "regular" zeropage/absolute address, but also that relative branches are not allowed if the symbol is in a different bank from the Program Counter. Whenever the bank is changed, the Program Counter is reset, so it is wise never to switch back to a previously selected bank; the assembler is not aware of the Program Counter before the bank switch, and it will overwrite existing assembly output.
 
 ## Macros and Custom Functions
 
@@ -1089,19 +1106,7 @@ You can also set all registers to the same size with `.mx8` and `.mx16` respecti
             ldx #$01
             ldy #$02
 ```
-
-As a convenience, the assembler can be told how to calculate the long address of symbols by their current bank, since the Program Counter itself cannot go past 65535. Use the `.bank` instruction for this:
-
-```asm
-            mvn here,there
-            jsl bank1_addr  // > 22 00 10 01
-            ...
-            .bank 1
-            *= $1000
-bank1_addr  jmp bank1_addr  // > 4c 00 10
-```
-
-Note that if a symbol pointing to an address is in the same bank as the Program Counter, it will be treated like a "regular" zeropage/absolute address, but also that relative branches are not allowed if the symbol is in a different bank from the Program Counter.
+As [discussed earlier](#banks), 6502.Net allows you to select the current program bank with the `.bank` directive, which is particularly useful for 65816 assembly, since much of its instruction set deals with addressing greater than 16-bits.
 
 ### Z80 Implied Accumulator Instructions
 
@@ -1325,7 +1330,7 @@ jumptable
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>.sbyte</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Alias</b></td><td><code>.char</code></td></tr>
 <tr><td><b>Definition</b></td><td>Insert an unsigned byte-sized value or values between -128 and 127 into the assembly. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
@@ -1336,7 +1341,7 @@ jumptable
 </td></tr></table>
 <table>
 <tr><td><b>Name</b></td><td><code>.sint</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Alias</b></td><td><code>.short</code></td></tr>
 <tr><td><b>Definition</b></td><td>Insert a signed 16-bit value or values between -32768 and 32767 into the assembly, little-endian. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
@@ -2017,12 +2022,13 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Name</b></td><td><code>.section</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set the binary output to assemble to the specified section.</td></tr>
+<tr><td><b>Definition</b></td><td>Set the binary output to assemble to the specified section. A section must be defined with <code>.dsection</code> before it is used, and it can only be selected once in the entire source.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>name</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
+		.dsection "text", $c000, $d000
         .section "text"
-        ldx #0	// if "text" starts at $c000, this instruction will assemble there.
+        ldx #0	// > c000 a2 00
 </pre>
 </td></tr>
 </table>
@@ -2468,6 +2474,7 @@ message     .cstring "HELLO, HIGH CODE!"
         <li>Both
             <ul>
                 <li><code>flat</code>      - Flat binary with no header
+				<li><code>bytesource</code> - Output as lines of assembly <code>.byte</code> strings
                 <li><code>srec</code> - Motorola S-record
                 <li><code>srecmos</code> - <a href="http://srecord.sourceforge.net/man/man5/srec_mos_tech.html">MOS Technology formatted file</a>
             </ul>
