@@ -49,7 +49,7 @@ Version 2.3
     - [For/Next](#for-next)
     - [While](#while)
 - [CPU-Specific Assembly](#cpu-specific-assembly)
-  - [The .cpu Directive](#setting-the-cpu-in-source}
+  - [The .cpu Directive](#setting-the-cpu-in-source)
   - [Addressing Mode Sizes](#addressing-mode-sizes)
   - [65xx Family](#65xx-family)
 	- [Pseudo Branch Instructions](#pseudo-branch-instructions)
