@@ -1,6 +1,6 @@
-# 6502.Net, A .Net-Based 65xx and Z80 Cross-Assembler
+# 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.2.1
+Version 2.3
 
 ## Table of Contents
 
@@ -49,11 +49,13 @@ Version 2.2.1
     - [For/Next](#for-next)
     - [While](#while)
 - [CPU-Specific Assembly](#cpu-specific-assembly)
-  - [65xx Family generally](#65xx-family-generally)
+  - [The .cpu Directive](#setting-the-cpu-in-source}
   - [Addressing Mode Sizes](#addressing-mode-sizes)
-  - [Pseudo Branch Instructions](#pseudo-branch-instructions)
-  - [65816 Specific Directives](#65816-specific-directives)
+  - [65xx Family](#65xx-family)
+	- [Pseudo Branch Instructions](#pseudo-branch-instructions)
+	- [65816 Specific Directives](#65816-specific-directives)
   - [Z80 Implied Accumulator Instructions](#z80-implied-accumulator-instructions)
+  - [Motorola 6809 Direct Page](#motorola-6809-direct-page)
 - [Reference](#reference)
   - [Pseudo-Ops](#pseudo-ops)
   - [Other Assembler Directives](#other-assembler-directives)
@@ -67,7 +69,7 @@ Version 2.2.1
 ## Overview
 
 
-The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the MOS 6502 and its variants, as well as the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1. 
+The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the Motorola 6800 and 6809, the MOS 6502 and its variants, and the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1. 
 
 6502.Net is a multi-pass assembler that supports symbolic and macro assembly, as well as advanced features like conditional and iterative assembly. Invoke it from a command line with the assembly source and (optionally) the output filename in the parameters. For instance, a `/6502.Net.exe myprg.asm` command will output assembly listing in `myprgm.asm` to binary output. To specify output file name use the `-o <file>` or `--output=<file>` option, otherwise the default output filename will be `a.out`.
 You can specify as many source files as assembly input as needed. 
@@ -95,8 +97,8 @@ However, a statement can span multiple lines if they comprise a single expressio
               6,7,8,9,10,
               11
 
-        .word 39 +
-              34
+        .word (39 +
+              34)
 ```
 
 Multiple statements per line are separated by a colon (`:`) character:
@@ -324,24 +326,26 @@ Note that all list elements must be of the same type (either numeric or string),
 
 #### Binary data
 
-In addition to 65xx and Z80 code, data can also be assembled. Expressions evaluate internally as double-precision floating point numbers before they are cast to an integral value of desired size. If the value given in the expression exceeds the data size, this will cause an illegal quantity error. The following pseudo-ops are available:
+In addition to CPU mnemonics, data can also be assembled. Expressions evaluate internally as double-precision floating point numbers before they are cast to an integral value of desired size. If the value given in the expression exceeds the data size, this will cause an illegal quantity error. The following pseudo-ops are available:
 
-| Directive | Size                      |
-| --------- | ------------------------- |
-| `.byte`   | One byte unsigned         |
-| `.sbyte`  | One byte signed           |
-| `.addr`   | Two byte address          |
-| `.sint`   | Two bytes signed          |
-| `.word`   | Two bytes unsigned        |
-| `.rta`    | Two byte return address   |
-| `.lint`   | Three bytes signed        |
-| `.long`   | Three bytes unsigned      |
-| `.dint`   | Four bytes signed         |
-| `.dword`  | Four bytes unsigned       |
-| `.align`  | Zero or more bytes        |
-| `.fill`   | One or more bytes         |
+| Directive  | Size                      								|
+| ---------- | -------------------------------------------------------- |
+| `.byte`    | One byte unsigned         								|
+| `.sbyte`   | One byte signed           								|
+| `.addr`    | Two byte address          								|
+| `.sint`    | Two bytes signed          								|
+| `.word`    | Two bytes unsigned        								|
+| `.rta`     | Two byte return address   								|
+| `.lint`    | Three bytes signed        								|
+| `.long`    | Three bytes unsigned      								|
+| `.dint`    | Four bytes signed         								|
+| `.dword`   | Four bytes unsigned       						 		|
+| `.align`   | Zero or more bytes        						 		|
+| `.fill`    | One or more bytes        	 					 		|
+| `.cbmfltp` | Five byte packed (CBM/MS) binary representation of float	|
+| `.cbmflt`  | Six byte (CBM/MS) binary representation of float  		|
 
-Data is assembled in little-endian order (the least significant byte first), since all targeted CPUs are little-endian architecture. Each value can be a constant or expression:
+Data is assembled in the byte order appropriate to the target CPU. Each value can be a constant or expression:
 
 ```asm
 sprite      .byte %......##,%########,%##......
@@ -787,7 +791,7 @@ In certain cases, since the Program Counter itself cannot go past the 64K bounda
 bank1_addr  jmp bank1_addr  // > 4c 00 10
 ```
 
-Note that if a symbol pointing to an address is in the same bank as the Program Counter, it will be treated like a "regular" zeropage/absolute address, but also that relative branches are not allowed if the symbol is in a different bank from the Program Counter. Whenever the bank is changed, the Program Counter is reset, so it is wise never to switch back to a previously selected bank; the assembler is not aware of the Program Counter before the bank switch, and it will overwrite existing assembly output.
+Note that if a symbol pointing to an address is in the same bank as the Program Counter, it will be treated like a "regular" address (zeropage, direct, extended, etc.), but also that relative branches are not allowed if the symbol is in a different bank from the Program Counter. Whenever the bank is changed, the Program Counter is reset, so it is wise never to switch back to a previously selected bank; the assembler is not aware of the Program Counter before the bank switch, and it will overwrite existing assembly output.
 
 ## Macros and Custom Functions
 
@@ -839,8 +843,6 @@ today       .macro
             .string "Today is Tuesday"
 ```
 
-If the string insertion contains whitespaces, enclose the expression in double quotes.
-
 ### Functions
 
 Custom functions are similar to macros in that they are composed of several lines and accept parameters:
@@ -866,7 +868,7 @@ Functions can even be invoked stand-alone with the `.invoke` directive:
 
 All variables declared inside functions are considered local in scope to that function.
 
-One critical difference between a function and a macro is that the pseudo ops and 65xx/Z80 mnemonics are not available to function definitions, since output of code this way is not allowed.
+One critical difference between a function and a macro is that the pseudo ops and CPU mnemonics are not available to function definitions, since output of code this way is not allowed.
 
 ## Flow Control
 
@@ -1027,9 +1029,9 @@ Similarly, `.while` loops continue until a condition is met:
 
 ## CPU-Specific Assembly
 
-### 65xx Family generally
+### Setting the CPU in Source
 
-By default, 6502.Net "thinks" like a 6502 assembler, compiling only the published 56 mnemonics and 151 instructions of that microprocessor. 6502.Net can also compile illegal instructions as well as those of the successor WDC 65C02, CSG 65CE02, and W65C816S processors. The `.cpu` directive tells the assembler the type of source and instruction set it is to assemble.
+By default, 6502.Net "thinks" like a 6502 assembler, compiling only the published 56 mnemonics and 151 instructions of that microprocessor. But 6502.Net can also compile other 65xx-based instructions, as well as Motorola M6800/6809, and Zilog Z80. The `.cpu` directive tells the assembler the type of source and instruction set it is to assemble.
 
 ```asm
             .cpu "6502i"    // enable illegal instructions
@@ -1038,7 +1040,7 @@ By default, 6502.Net "thinks" like a 6502 assembler, compiling only the publishe
             slo (zpvar,x)
 ```
 
-There are eight options for the `.cpu` directive: `6502`, `6502i`, `65C02`, `65CS02`, `R65C02`, `W65C02`, `65CE02` and `65816`. `6502` is default. (NOTE: `Z80` is not an available option, nor will the `.cpu` directive work if the assembler is in Z80 mode.) You can also select the cpu in the command line by passing the `--cpu` option ([detailed below](#command-line-options)). Note that only one CPU target can be selected at a time, though the 65C02 and 65CE02 are supersets of the 6502, and the 65816 and 65CE02 are in turn supersets of both the 65C02 and 6502, so those CPUs will recognize the base 6502 mnemonics.
+The `.cpu` directive recognizes several options, the same as those available in the command line with the `--cpu` option ([detailed below](#command-line-options)). Note that only one CPU target can be selected, and the directive must precede all others in your source files.
 
 ### Addressing Mode Sizes
 
@@ -1056,9 +1058,12 @@ Because the 65xx architecture uses differing addressing modes for the same mnemo
             // long jsr to bank 0 $ffd2
             jsr [24] $ffd2  // > .c005 22 d2 ff 00
 ```
-This width specifier is unavailable for Z80 assembly.
 
-### Pseudo Branch Instructions
+*Note*: This width specifier is not available or Z80 assembly.
+
+### 65xx Family
+
+#### Pseudo Branch Instructions
 
 For convenience, long branch instructions are available to the programmer, where the distance is calculated to the offset relative to the current instruction before assembly, and if necessary an absolute jump is inserted. The pseudo-ops for these long branches are `jcc`, `jcs`, `jeq`, `jmi`, `jne`, `jpl`, `jvc`, and `jvs`:
 
@@ -1112,11 +1117,25 @@ As [discussed earlier](#banks), 6502.Net allows you to select the current progra
 
 All of the Z80 instructions that are implied to work on the accumulator, such as `sub b`, can also be written as `sub a,b`. Similarly, the logical operations, such as `xor a` can also be written as `xor a,a`.
 
+### Motorola 6809 Direct Page
+
+The M6809 supports direct page mode addressing, for pages other than zero page, which in turn can lead to more efficient code when addresses are referenced in that page. But the assembler cannot infer the current direct page, so it is necessary to tell it so by using the `.dp` directive.
+
+```asm
+
+		lda #$42
+		tfr a,dp
+		.dp $42		; treat all extended addresses in page $42 as direct
+		lda $4231	; > 96 31
+```
+
+This behavior can be reset by setting the `.dp` directive back to zero (default).
+
 ## Reference
 
 ### Pseudo-Ops
 
-Following is the detail of each of the 6502.Net pseudo operations. Optional arguments are in square brackets (`[` and `]`).
+Below is a detailed list of each of the 6502.Net pseudo operations. Optional arguments are in square brackets (`[` and `]`).
 
 Note that every argument, unless specified, is a legal mathematical expression, and can include symbols such as labels (anonymous and named) and the program counter. If the expression evaluates to a value greater than the maximum value allowed by the pseudo-op, the assembler will issue an illegal quantity error.
 
@@ -1177,9 +1196,31 @@ expressed bytes will be assembled until the point the program counter reaches it
 </pre>
 </td></tr></table>
 <table>
+<tr><td><b>Name</b></td><td><code>.cbmflt</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a six byte binary representation of a floating point expression in CBM/Microsoft Binary format.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+      .cdbmflt 3.141592653
+	  // > 82 00 49 0f da a1
+</pre>
+</td></tr></table>
+<table>
+<tr><td><b>Name</b></td><td><code>.cbmfltp</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Insert five byte packed binary represent of a floating point expression in CBM/Microsoft Binary format.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+      .cbmfltp 3.141592653
+	  // > 82 49 0f da a1
+</pre>
+</td></tr></table>
+<table>
 <tr><td><b>Name</b></td><td><code>.cstring</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a C-style null-terminated string into the assembly. Multiple arguments can be passed, with a null only inserted at the end of the argument list. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in little-endian byte order.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a C-style null-terminated string into the assembly. Multiple arguments can be passed, with a null only inserted at the end of the argument list. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in byte order according to CPU endianness.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1195,7 +1236,7 @@ expressed bytes will be assembled until the point the program counter reaches it
 <table>
 <tr><td><b>Name</b></td><td><code>.dint</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a signed 32-bit value or values between −2147483648 and 2147483647 into the assembly, little-endian. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a signed 32-bit value or values between −2147483648 and 2147483647 into the assembly, according to CPU endianness. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1206,7 +1247,7 @@ expressed bytes will be assembled until the point the program counter reaches it
 <table>
 <tr><td><b>Name</b></td><td><code>.dword</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a signed 32-bit value or values between 0 and 4294967295 into the assembly, little-endian. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a signed 32-bit value or values between 0 and 4294967295 into the assembly, according to CPU endianness. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1217,7 +1258,7 @@ expressed bytes will be assembled until the point the program counter reaches it
 <table>
 <tr><td><b>Name</b></td><td><code>.fill</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Fill the assembly by the specified amount. Similar to align, that if only one argument is passed then space is merely reserved. Otherwise the optional second argument indicates the assembly should be filled with bytes making up the expression, in little-endian byte order.</td></tr>
+<tr><td><b>Definition</b></td><td>Fill the assembly by the specified amount. Similar to align, that if only one argument is passed then space is merely reserved. Otherwise the optional second argument indicates the assembly should be filled with bytes making up the expression, in byte order according to CPU endianness.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>amount[, fillvalue]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1230,7 +1271,7 @@ expressed bytes will be assembled until the point the program counter reaches it
 <table>
 <tr><td><b>Name</b></td><td><code>.lint</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a signed 24-bit value or values between -8388608 and 8388607 into the assembly, little-endian. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a signed 24-bit value or values between -8388608 and 8388607 into the assembly, according to CPU endianness. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1241,7 +1282,7 @@ expressed bytes will be assembled until the point the program counter reaches it
 <table>
 <tr><td><b>Name</b></td><td><code>.long</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a signed 24-bit value or values between 0 and 16777215 into the assembly, little-endian. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a signed 24-bit value or values between 0 and 16777215 into the assembly, according to CPU endianness. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1252,7 +1293,7 @@ expressed bytes will be assembled until the point the program counter reaches it
 <table>
 <tr><td><b>Name</b></td><td><code>.lstring</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a string into the assembly, each byte shifted to the left, with the lowest bit set on the final byte of the statement. See example of how this format can be used. If the highest bit of any output byte is set, the assembler will error. Multiple arguments can be passed, with a null only inserted at the end of the argument list. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in little-endian byte order.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a string into the assembly, each byte shifted to the left, with the lowest bit set on the final byte of the statement. See example of how this format can be used. If the highest bit of any output byte is set, the assembler will error. Multiple arguments can be passed, with a null only inserted at the end of the argument list. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in byte order according to CPU endianness.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1274,7 +1315,7 @@ message .lstring "HELLO"   // >c100 90 8a 98 98 9f
 <table>
 <tr><td><b>Name</b></td><td><code>.nstring</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a string into the assembly, the negative (highest) bit set on the final byte of the statement. See example of how this format can be used. If the highest bit of the last byte is already set, the assembler will error. Multiple arguments can be passed, with a null only inserted at the end of the argument list. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in little-endian byte order.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a string into the assembly, the negative (highest) bit set on the final byte of the statement. See example of how this format can be used. If the highest bit of the last byte is already set, the assembler will error. Multiple arguments can be passed, with a null only inserted at the end of the argument list. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in byte order according to CPU endianness.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1295,7 +1336,7 @@ message .nstring "hello"    // >68 65 6c 6c ef
 <table>
 <tr><td><b>Name</b></td><td><code>.pstring</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a Pascal-style string into the assembly, the first byte of the statement indicating the full string size. Note this size includes all arguments in the expression. If the size is greater than 255, the assembler will error. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in little-endian byte order.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a Pascal-style string into the assembly, the first byte of the statement indicating the full string size. Note this size includes all arguments in the expression. If the size is greater than 255, the assembler will error. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in byte order according to CPU endianness.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1342,7 +1383,7 @@ jumptable
 <table>
 <tr><td><b>Name</b></td><td><code>.sint</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>.short</code></td></tr>
-<tr><td><b>Definition</b></td><td>Insert a signed 16-bit value or values between -32768 and 32767 into the assembly, little-endian. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a signed 16-bit value or values between -32768 and 32767 into the assembly, according to CPU endianness. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1356,7 +1397,7 @@ mysub   lda #13             // output newline
 <table>
 <tr><td><b>Name</b></td><td><code>.string</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert a string into the assembly. Multiple arguments can be passed. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in little-endian byte order.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a string into the assembly. Multiple arguments can be passed. If <code>?</code> is passed then the data is an uninitialized byte. Enclosed text is assembled as string-literal while expressions are assembled to the minimum number of bytes required for storage, in byte order according to CPU endianness.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1487,8 +1528,9 @@ done    rts
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
+		.org 0
         .for n = 0, n < 1000, n = n + 1
-            .if (* % $100) == 0 // skip page poundaries
+            .if (n % $100) == 0 // skip page poundaries
                 .continue
             .endif
             .byte 42
@@ -1506,7 +1548,7 @@ done    rts
 <table>
 <tr><td><b>Name</b></td><td><code>.cpu</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set the assembler to target the supported CPU. See the <code>--cpu</code> option in the command-line notes below for the available options. NOTE: If set in Z80 mode, this directive will error.</td></tr>
+<tr><td><b>Definition</b></td><td>Set the assembler to target the supported CPU. This must be the very first directive in the source. See the <code>--cpu</code> option in the command-line notes below for the available options.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>cpu</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1532,6 +1574,21 @@ done    rts
                 .echo "Program Counter is some value other than $100"
                 .break
         .endswitch
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.dp</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Sets or resets the assembler from direct page mode for M6809 assembly. Direct page mode treats direct page instructions as extended instructions, and vice versa.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>name</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+		.cpu "m6809"
+		.dp $ff
+        lda $ffd2	// > 96 d2
+		.dp 0	
+		lda $ffd2	// > b6 ff d2
 </pre>
 </td></tr>
 </table>
@@ -1699,7 +1756,7 @@ start       ; same as start .equ *
 <table>
 <tr><td><b>Name</b></td><td><code>.format</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>target</code> (deprecated)</td></tr>
-<tr><td><b>Definition</b></td><td>Set the format of the assembly output. See the <code>--format</code> option in the command-line notes below for the available formats.</td></tr>
+<tr><td><b>Definition</b></td><td>Set the format of the assembly output. This directive cannot be invoked once assembly has begun. See the <code>--format</code> option in the command-line notes below for the available formats.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>format</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2159,6 +2216,23 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Example</b></td><td><code>.byte atan(0.0)      // > 00</code></td></tr>
 </table>
 <table>
+<tr><td><b>Name</b></td><td><code>byte</code></td></tr>
+<tr><td><b>Definition</b></td><td>Converts the expression to a byte.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.byte byte(-127)      // > 81</code></td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>cbmflt</code></td></tr>
+<tr><td><b>Definition</b></td><td>Convert bytes in CBM/MBF format to value.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>address</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.long cbmflt(myfloatbytes) // > 01</code>/td></tr>
+</table><table>
+<tr><td><b>Name</b></td><td><code>cbmfltp</code></td></tr>
+<tr><td><b>Definition</b></td><td>Convert bytes in CBM/MBF packed format to value.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>address</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.long cbmflt(myfloatbytes) // > 01</code></td></tr>
+</table>
+<table>
 <tr><td><b>Name</b></td><td><code>cbrt</code></td></tr>
 <tr><td><b>Definition</b></td><td>The cubed root of the expression.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
@@ -2187,6 +2261,12 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Definition</b></td><td>Degrees from radians.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>radian</code></td></tr>
 <tr><td><b>Example</b></td><td><code>.byte deg(1.0)        // > 39</code></td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>dword</code></td></tr>
+<tr><td><b>Definition</b></td><td>Converts the expression to an unsigned 32-bit integer.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.dword dword(-1000000) // > c0 bd f0 ff</code></td></tr>
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>exp</code></td></tr>
@@ -2232,10 +2312,22 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Example</b></td><td><code>.byte ln(2048.0)      // > 07</code></td></tr>
 </table>
 <table>
+<tr><td><b>Name</b></td><td><code>log</code></td></tr>
+<tr><td><b>Definition</b></td><td>Logarithm in base.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.byte log(2048.0, 2)  // > 0b</code></td></tr>
+</table>
+<table>
 <tr><td><b>Name</b></td><td><code>log10</code></td></tr>
 <tr><td><b>Definition</b></td><td>Common logarithm.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
 <tr><td><b>Example</b></td><td><code>.byte log($7fffff)    // > 06</code></td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>long</code></td></tr>
+<tr><td><b>Definition</b></td><td>Converts the expression to a 24-bit unsigned integer.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.long long(-1000000)  // > c0 bd f0 </code></td></tr>
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>peek</code></td></tr>
@@ -2319,6 +2411,12 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
 <tr><td><b>Example</b></td><td><code>.byte tanh(0.0)        // > 00</code></td></tr>
 </table>
+<table>
+<tr><td><b>Name</b></td><td><code>word</code></td></tr>
+<tr><td><b>Definition</b></td><td>Converts the expression to a 16-bit unsigned integer.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.word byte(-$1000)  // > 00 f0</code></td></tr>
+</table>
 
 ### Command-line options
 
@@ -2380,6 +2478,8 @@ message     .cstring "HELLO, HIGH CODE!"
         <li><code>65CE02</code>      - Legal 6502, 65C02, RC6502 and 65CE02 instructions</li>
 		<li><code>HuC6280</code>     - Legal 6502, 65C02, RC6502 and Hudson C6280 instructions</li>
         <li><code>65816</code>       - Legal 6502, 65C02 and W65C816 instructions</li>
+		<li><code>m6800</code>		 - Motorola 6800 instructions</li>
+		<li><code>m6809</code>		 - Motorola 6809 instructions</li>
         <li><code>z80</code>         - Z80 instructions</li>
 </ul>
 </td></tr>
@@ -2453,7 +2553,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Option</b></td><td><code>--format</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Specify the format of the binary output. Different options are available depending on the CPU being targeted, while some are available to either. The default is <code>cbm</code> for 6502 and flat for Z80. The options:
+<tr><td><b>Definition</b></td><td>Specify the format of the binary output. Different options are available depending on the CPU being targeted, while some are available to either. The default is <code>cbm</code> for 6502 and flat for M680x and Z80 CPUs. The options:
     <ul>
         <li>65xx
             <ul>
@@ -2471,7 +2571,7 @@ message     .cstring "HELLO, HIGH CODE!"
                 <li><code>zx</code>       - ZX Spectrum</li>
             </ul>
         </li>
-        <li>Both
+        <li>All
             <ul>
                 <li><code>flat</code>      - Flat binary with no header
 				<li><code>bytesource</code> - Output as lines of assembly <code>.byte</code> strings
@@ -2780,20 +2880,26 @@ When setting the `.cpu` directive to `"6502i"`, the various unpublished and so-c
 All directives and mnemonics are reserved, and cannot be used for symbol names, such as variables or functions. In addition, the following are considered reserved if the assembler is in 6502 mode:
 
 ```
-x,s,y
+s,sp,x,y,z
 ```
 
 In Z80 mode, the following are reserved:
 
 ```
-af,b,bc,c,d,de,e,h,hl,i,ix,ixh,ixl,iy,iyh,iyl,l,m,nc,nz,p,e,po,r
+af,b,bc,c,d,de,e,h,hl,i,ix,ixh,ixl,iy,iyh,iyl,l,m,nc,nz,p,e,po,r,sp,z
 ```
 
-In either mode, the following are reserved:
+In M6809 mode, the following are reserved:
 
 ```
-a,false,INT8_MIN,INT8_MAX,INT16_MIN,INT16_MAX,INT24_MIN,INT24_MAX,INT32_MIN,INT32_MAX,MATH_E,
-MATH_PI,sp,true,UINT8_MIN,UINT8_MAX,UINT16_MIN,UINT16_MAX,UINT24_MIN,UINT24_MAX,UINT32_MIN,UINT32_MAX,z
+b,cc,d,dp,pc,s,u,x,y
+```
+
+In all modes, the following are reserved:
+
+```
+a,false,CURRENT_PASS,INT8_MIN,INT8_MAX,INT16_MIN,INT16_MAX,INT24_MIN,INT24_MAX,INT32_MIN,INT32_MAX,MATH_E,
+MATH_PI,true,UINT8_MIN,UINT8_MAX,UINT16_MIN,UINT16_MAX,UINT24_MIN,UINT24_MAX,UINT32_MIN,UINT32_MAX
 ```
 
 ## Licensing and Legal
