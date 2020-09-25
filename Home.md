@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.3
+Version 2.3.1
 
 ## Table of Contents
 
@@ -141,6 +141,8 @@ number1     .byte %...###..
             .byte %.#######
 ```
 
+Digits can be separated by underscores to make numeric constants more readable.
+
 Character literals are enclosed in single quotes, while string literals are enclosed in double quotes:
 
 ```asm
@@ -182,7 +184,7 @@ In the routine above, there are two labels called `_done` but the assembler will
 
 #### Scoped Symbols
 
-Additionally, all symbols can be scoped by wrapping code inside `.block` and `.endblock` directives:
+Additionally, all symbols can be scoped. There are two ways to accomplish this. The first is to include them between the `.block` and `.endblock` directives:
 
 ```asm
             ...
@@ -195,6 +197,21 @@ myblock     .block
 endloop     lda #0
             rts
             .endblock
+```
+
+All symbols inside blocks not preceded by a label are only visible within that block:
+
+```asm
+            .block
+            jsr increment
+            ...
+increment   inc mem
+            beq done
+            inc mem+1
+done        rts
+            .endblock
+
+            jsr increment // will produce an assembler error
 ```
 
 Labels inside a named scope block can be referenced with dot notation from other places outside of the scope:
@@ -211,19 +228,27 @@ chrout      = $ffd2
                                 // is defined in the kernal block
 ```
 
-All symbols inside blocks not preceded by a label are only visible within that block:
+Once assembly reaches the end of the block, no new symbols can be added subsequently to that scope. An alternative way to create a scope with the flexibility of adding other symbols to it is to create a namespace:
 
 ```asm
-            .block
-            jsr increment
-            ...
-increment   inc mem
-            beq done
-            inc mem+1
-done        rts
-            .endblock
+			// in file "/libs/mylib.s"
+			.namespace	mylib
+printstr	.equ	$8000
+loadfile	.equ	$9000
+			.endnamespace
+			
+			// in file "/src.s"
+			
+			ldx #0
+			
+			.namespace mylib
+			
+scanforsp	.equ 	$1000
 
-            jsr increment // will produce an assembler error
+			.endnamespace
+			
+			jsr		mylib.printstr
+			jmp		mylib.scanforsp		// both in same namespace
 ```
 
 #### Global Labels
@@ -410,7 +435,6 @@ stdout      = $ffd2
 stdstring   .string format("The stdout routine is at ${0:X4}", stdout)
             /* will assemble to:
               "The stdout routine is at $FFD2 */
-
 ```
 
 Many traditional assemblers allow programmers to use their character and value string pseudo-ops interchangeably, e.g. `.byte "HELLO"` and `.asc "HELLO"`. Note that 6502.Net treats character strings differently for `.byte` and similar directives. For these pseudo-ops string characters are packed into single values, and the pseudo-op length is still enforced:
@@ -760,8 +784,7 @@ colors	.fill 1000
 
 
 		.section "data"
-message	.cstring "SOME MESSAGE"
-		
+message	.cstring "SOME MESSAGE"	
 ```
 
 Note that in the example above, even though the "bss" section precedes the "text" section in memory, the latter will assemble first. The assembler keeps track internally where in memory sections begin and end. The Program Counter can be assigned within a section, and relocatable code can be defined as well, but any assembly or re-assignment to the Program Counter that causes it to cross the section boundary will cause an error.
@@ -776,6 +799,8 @@ Note that in the example above, even though the "bss" section precedes the "text
 		// so would this:
 		.relocate $4000
 ```
+
+Section start addresses can be retrieved in source with the `section()` function.
 
 ### Banks
 
@@ -1981,6 +2006,23 @@ print       .macro  value = 13, printsub = $ffd2
 </td></tr>
 </table>
 <table>
+<tr><td><b>Name</b></td><td><code>.namespace</code>/<code>.endnamespace</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Define a namespace for symbols. Can be nested as needed, and additional sources can share the same namespace. Symbols inside namespaces can be accessed with dot-notation.</td></tr>
+<tr><td><b>Arguments</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+		.include "/src/menus.s"	// includes a namespace called 'myapp'
+		.namespace myapp
+init	// ...
+		.endnamespace
+		// ...
+		jsr myapp.init
+        jsr myapp.buildmenus	// defined inside "/src/menus.s"		
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Name</b></td><td><code>.page</code>/<code>.endpage</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Ensures that the block of code resides within the same page. Useful for time-sensitive code. If code crosses the page an error is issued.
@@ -2225,12 +2267,12 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Name</b></td><td><code>cbmflt</code></td></tr>
 <tr><td><b>Definition</b></td><td>Convert bytes in CBM/MBF format to value.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>address</code></td></tr>
-<tr><td><b>Example</b></td><td><code>.long cbmflt(myfloatbytes) // > 01</code>/td></tr>
+<tr><td><b>Example</b></td><td><code>.long cbmflt(myfloatbytes) // > 01 00 00</code>/td></tr>
 </table><table>
 <tr><td><b>Name</b></td><td><code>cbmfltp</code></td></tr>
 <tr><td><b>Definition</b></td><td>Convert bytes in CBM/MBF packed format to value.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>address</code></td></tr>
-<tr><td><b>Example</b></td><td><code>.long cbmflt(myfloatbytes) // > 01</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.long cbmfltp(myfloatbytes) // > 01 00 00</code></td></tr>
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>cbrt</code></td></tr>
@@ -2369,6 +2411,17 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Definition</b></td><td>Round number.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
 <tr><td><b>Example</b></td><td><code>.byte round(18.21) // > 12</code></td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>section</code></td></tr>
+<tr><td><b>Definition</b></td><td>The starting address of a section.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>section</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+  .dsection "bss",$c000,$d000
+  .addr section("bss") // > 00 c0
+</pre>
+</td></tr>
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>sgn</code></td></tr>
@@ -2559,8 +2612,10 @@ message     .cstring "HELLO, HIGH CODE!"
             <ul>
                 <li><code>apple2</code>    - Apple ][ binary with Apple DOS header</li>
                 <li><code>atari-xex</code> - Atari 8-bit binary with XEX header</li>
+				<li><code>cart</code> - Vice/CCS64-compatible cartridge image</li>
                 <li><code>cbm</code>       - Commodore DOS binary with load address header (default)</li>
                 <li><code>d64</code>       - Commodore emulator D64 disk image format</li>
+				<li><code>t64</code>	   - Commodore emulator T64 tape image format</li>
             </ul>
         </li>
         <li>Z80
@@ -2573,9 +2628,10 @@ message     .cstring "HELLO, HIGH CODE!"
         </li>
         <li>All
             <ul>
-                <li><code>flat</code>      - Flat binary with no header
-				<li><code>bytesource</code> - Output as lines of assembly <code>.byte</code> strings
-                <li><code>srec</code> - Motorola S-record
+                <li><code>bytesource</code> - Output as lines of assembly <code>.byte</code> strings
+				<li><code>flat</code>      - Flat binary with no header
+				<li><code>hex</code> - Hex string output
+				<li><code>srec</code> - Motorola S-record
                 <li><code>srecmos</code> - <a href="http://srecord.sourceforge.net/man/man5/srec_mos_tech.html">MOS Technology formatted file</a>
             </ul>
         </li>
@@ -2651,6 +2707,17 @@ message     .cstring "HELLO, HIGH CODE!"
 <pre>
 6502.Net.exe myasm.asm -o myoutput
 6502.Net.exe myasm.asm -output=myoutput
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>--output-section</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Output only the specified section to object file.</td></tr>
+<tr><td><b>Parameter</b></td><td><code>section</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm --dsections=zp,$02,$100 text,$033c,$03ff --output-section=text
 </pre>
 </td></tr>
 </table>
@@ -2880,33 +2947,53 @@ When setting the `.cpu` directive to `"6502i"`, the various unpublished and so-c
 All directives and mnemonics are reserved, and cannot be used for symbol names, such as variables or functions. In addition, the following are considered reserved if the assembler is in 6502 mode:
 
 ```
-s,sp,x,y,z
+a,s,sp,x,y,z
 ```
 
 In Z80 mode, the following are reserved:
 
 ```
-af,b,bc,c,d,de,e,h,hl,i,ix,ixh,ixl,iy,iyh,iyl,l,m,nc,nz,p,e,po,r,sp,z
+a,af,b,bc,c,d,de,e,h,hl,i,ix,ixh,ixl,iy,iyh,iyl,l,m,nc,nz,p,e,po,r,sp,z
 ```
 
 In M6809 mode, the following are reserved:
 
 ```
-b,cc,d,dp,pc,s,u,x,y
+a,b,cc,d,dp,pc,s,u,x,y
 ```
 
 In all modes, the following are reserved:
 
-```
-a,false,CURRENT_PASS,INT8_MIN,INT8_MAX,INT16_MIN,INT16_MAX,INT24_MIN,INT24_MAX,INT32_MIN,INT32_MAX,MATH_E,
-MATH_PI,true,UINT8_MIN,UINT8_MAX,UINT16_MIN,UINT16_MAX,UINT24_MIN,UINT24_MAX,UINT32_MIN,UINT32_MAX
-```
+| Symbol      	 | Meaning                       |
+| -------------- | ----------------------------- |
+| `CURRENT_PASS` | The current pass of assembly  |
+| `false`        | Literal false 		         |
+| `true`         | Literal true			         |
+| `MATH_E`		 | Constant _e_					 |
+| `MATH_PI`		 | Constant π					 |
+| `INT8_MAX`     | Signed 8-bit maximum value    |
+| `INT8_MIN`     | Signed 8-bit minimum value    |
+| `INT16_MAX`    | Signed 16-bit maximum value   |
+| `INT16_MIN`    | Signed 16-bit minimum value   |
+| `INT24_MAX`    | Signed 24-bit maximum value   |
+| `INT24_MIN`    | Signed 24-bit minimum value   |
+| `INT32_MAX`    | Signed 32-bit maximum value   |
+| `INT32_MIN`    | Signed 24-bit minimum value   |
+| `UINT8_MAX`    | Unsigned 8-bit maximum value  |
+| `UINT8_MIN`    | Unsigned 8-bit minimum value  |
+| `UINT16_MAX`   | Unsigned 16-bit maximum value |
+| `UINT16_MIN`   | Unsigned 16-bit minimum value |
+| `UINT24_MAX`   | Unsigned 24-bit maximum value |
+| `UINT24_MIN`   | Unsigned 24-bit minimum value |
+| `UINT32_MAX`   | Unsigned 32-bit maximum value |
+| `UINT32_MiN`   | Unsigned 32-bit minimum value |
 
 ## Licensing and Legal
 
-6502.Net, (c) 2017-2020 informedcitizenry <informedcitizenry@gmail.com>. 
-CommandLineParser, (c) 2005 - 2015 Giacomo Stelluti Scala & Contributors
-Newtonsoft.Json, (c) 2007 James Newton-King
+6502.Net, (c) 2017-2020 informedcitizenry <informedcitizenry@gmail.com>.
 
+CommandLineParser, (c) 2005 - 2015 Giacomo Stelluti Scala & Contributors
+
+Newtonsoft.Json, (c) 2007 James Newton-King
 
 See LICENSE and LICENSE-3RD-PARTY for full license information. 
