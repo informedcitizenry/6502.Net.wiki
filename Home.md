@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.3.1
+Version 2.3.2
 
 ## Table of Contents
 
@@ -71,7 +71,7 @@ Version 2.3.1
 
 The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the Motorola 6800 and 6809, the MOS 6502 and its variants, and the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1. 
 
-6502.Net is a multi-pass assembler that supports symbolic and macro assembly, as well as advanced features like conditional and iterative assembly. Invoke it from a command line with the assembly source and (optionally) the output filename in the parameters. For instance, a `/6502.Net.exe myprg.asm` command will output assembly listing in `myprgm.asm` to binary output. To specify output file name use the `-o <file>` or `--output=<file>` option, otherwise the default output filename will be `a.out`.
+6502.Net is a multi-pass assembler that supports symbolic and macro assembly, as well as advanced features like conditional and iterative assembly. Invoke it from a command line with the assembly source and (optionally) the output filename in the parameters. For instance, a `dotnet 6502.Net.dll myprg.asm` command will output assembly listing in `myprgm.asm` to binary output. To specify output file name use the `-o <file>` or `--output=<file>` option, otherwise the default output filename will be `a.out`.
 You can specify as many source files as assembly input as needed. 
 
 ### General Features
@@ -354,7 +354,7 @@ Note that all list elements must be of the same type (either numeric or string),
 In addition to CPU mnemonics, data can also be assembled. Expressions evaluate internally as double-precision floating point numbers before they are cast to an integral value of desired size. If the value given in the expression exceeds the data size, this will cause an illegal quantity error. The following pseudo-ops are available:
 
 | Directive  | Size                      								|
-| ---------- | -------------------------------------------------------- |
+| :--------- | :------------------------------------------------------- |
 | `.byte`    | One byte unsigned         								|
 | `.sbyte`   | One byte signed           								|
 | `.addr`    | Two byte address          								|
@@ -417,7 +417,7 @@ highscore   .dword ?    // uninitialized highscore variables
 Strings can be assembled in a few different ways, according to the needs of the programmer.
 
 | Directive     | Meaning                                                                       |
-| ------------- | ----------------------------------------------------------------------------- |
+| :------------ | :---------------------------------------------------------------------------- |
 | `.string`     | A standard string literal                                                     |
 | `.cstring`    | A C-style null-terminated string                                              |
 | `.lstring`    | A string with output bytes left-shifted and the low bit set on its final byte |
@@ -520,7 +520,7 @@ Most [.Net escape sequences](https://docs.microsoft.com/en-us/dotnet/csharp/prog
 Here are a few recognized escape sequences:
 
 | Escape Sequence | ASCII/Unicode Representation |
-| --------------- | ---------------------------- |
+| :-------------- | :--------------------------- |
 | `\n`            | Newline                      |
 | `\r`            | Carriage return              |
 | `\t`            | Tab                          |
@@ -593,7 +593,7 @@ All non-string operands are treated as math or conditional expressions.The order
 #### Binary Operations
 
 | Operator      | Meaning                        |
-| :-----------: | ------------------------------ |
+| :-----------: | :----------------------------- |
 | +             | Add                            |
 | -             | Subtract                       |
 | *             | Multiply                       |
@@ -626,7 +626,7 @@ All non-string operands are treated as math or conditional expressions.The order
 #### Unary Operations
 
 | Operator      | Meaning                                |
-| :-----------: | -------------------------------------- |
+| :-----------: | :------------------------------------- |
 | ~             | Bitwise complementary                  |
 | <             | Extract Least significant (first) byte |
 | >             | Extract Most significant (second) byte |
@@ -763,7 +763,7 @@ To help organize your code you can also break it up into sections, named memory 
 		.dsection "zp",     $02, $100
 		.dsection "bss",  $2000,$8000
 		.dsection "data", $8000,$a000
-		.dsection "text", $c000,$d000
+		.dsection "text", $c000
 		
 		
 		.section "zp"
@@ -1621,10 +1621,11 @@ done    rts
 <tr><td><b>Name</b></td><td><code>.dsection</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>define a named code section. Sections must be defined before they are used, and before any other code is assembled.</td></tr>
-<tr><td><b>Arguments</b></td><td><code>"name", start, end</code></td></tr>
+<tr><td><b>Arguments</b></td><td><code>"name", start[, end]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
         .dsection "zp", $02, $100
+		.dsection "text",$8000
 </pre>
 </td></tr>
 </table>
@@ -1768,6 +1769,21 @@ start       ; same as start .equ *
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Repeat until codition is met. The iteration variable can be used in source like any other variable. Like all symbols in a block, the iteration variable will be within the block's own scope, unless a variable with the same name exists at a higher scope. The initialization and conditional expression can both be blank, and multiple iteration expressions can be specified, but at least one is required.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>[init_expression[, condition, ],iteration_expression[, ...]</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        .let x = 0
+        .for , pages = $100, pages < $800, pages = pages + $100, x = x + 1
+            ldx #x
+            stx pages
+        .next
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.forcepass</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Force assembly to at least two passes. This directive is usually not necessary.</td></tr>
+<tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
         .let x = 0
@@ -2267,7 +2283,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Name</b></td><td><code>cbmflt</code></td></tr>
 <tr><td><b>Definition</b></td><td>Convert bytes in CBM/MBF format to value.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>address</code></td></tr>
-<tr><td><b>Example</b></td><td><code>.long cbmflt(myfloatbytes) // > 01 00 00</code>/td></tr>
+<tr><td><b>Example</b></td><td><code>.long cbmflt(myfloatbytes) // > 01 00 00</code>/<td></tr>
 </table><table>
 <tr><td><b>Name</b></td><td><code>cbmfltp</code></td></tr>
 <tr><td><b>Definition</b></td><td>Convert bytes in CBM/MBF packed format to value.</td></tr>
@@ -2500,24 +2516,6 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--createconfig</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>None</code></td></tr>
-<tr><td><b>Definition</b></td><td>Create a config file. See the <a href="#building-from-a-configuration-file">section below</a> on config files. The following options are available:
-<ul>
-	<li><code>a[rgs]</code> - Create a config file from passed arguments</li>
-	<li><code>f[ull]</code> - Create a config template with full options</li>
-	<li><code>m[in]</code> - Create a config template with miminal options</li>
-	<li><code>s[chema]</code> - Dump the config file schema</li>
-</ul>
-</td></tr>
-<tr><td><b>Parameter</b></td><td><code>option</code></td></tr>
-<tr><td><b>Example</b></td><td>
-<pre>
-6502.Net.exe mycsasm.asm --createconfig=a
-</pre>
-</td></tr>
-</table>
-<table>
 <tr><td><b>Option</b></td><td><code>-c</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>--cpu</code></td></tr>
 <tr><td><b>Definition</b></td><td>Direct the assembler to the given cpu target By default, 6502.Net targets only legal 6502 instructions. The following options are available:
@@ -2562,6 +2560,24 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>--createconfig</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>None</code></td></tr>
+<tr><td><b>Definition</b></td><td>Create a config file. See the <a href="#building-from-a-configuration-file">section below</a> on config files. The following options are available:
+<ul>
+	<li><code>a[rgs]</code> - Create a config file from passed arguments</li>
+	<li><code>f[ull]</code> - Create a config template with full options</li>
+	<li><code>m[in]</code> - Create a config template with miminal options</li>
+	<li><code>s[chema]</code> - Dump the config file schema</li>
+</ul>
+</td></tr>
+<tr><td><b>Parameter</b></td><td><code>option</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe mycsasm.asm --createconfig=a
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>-D</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>--define</code></td></tr>
 <tr><td><b>Definition</b></td><td>Assign a global label a value. Note that within the source the label cannot be redefined again. The value can be any expression 6502.Net can evaluate at assembly time. If no value is given the default value is 1.</td></tr>
@@ -2589,6 +2605,15 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Parameter</b></td><td><code>&lt;name&gt;,&lt;starts&gt;,&lt;ends&gt;</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>6502.Net.exe --dsections=zp,$02,$100 bss,$033c,$03ff myasm.asm -o myoutput</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>--echo-each-pass</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Tell the assembler to send output from the <code>.echo</code> directive on each pass. Default behavior for <code>.echo</code> is to output on first pass only.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>6502.Net.exe --echo-each-pass myasm.asm -o myoutput</pre>
 </td></tr>
 </table>
 <table>
@@ -2742,6 +2767,18 @@ message     .cstring "HELLO, HIGH CODE!"
 <pre>
 6502.Net.exe myasm.asm -s -L mylist.asm
 6502.Net.exe myasm.asm --no-source --list=mylist.asm
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>-t</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--truncate-assembly</code></td></tr>
+<tr><td><b>Definition</b></td><td>Truncate the listing of bytes in the assembly listing.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm -t -L mylist.asm
+6502.Net.exe myasm.asm --truncate-assembly --list=mylist.asm
 </pre>
 </td></tr>
 </table>
@@ -2965,7 +3002,7 @@ a,b,cc,d,dp,pc,s,u,x,y
 In all modes, the following are reserved:
 
 | Symbol      	 | Meaning                       |
-| -------------- | ----------------------------- |
+| :------------- | :---------------------------- |
 | `CURRENT_PASS` | The current pass of assembly  |
 | `false`        | Literal false 		         |
 | `true`         | Literal true			         |
