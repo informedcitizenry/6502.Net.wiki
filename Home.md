@@ -796,7 +796,7 @@ Note that in the example above, even though the "bss" section precedes the "text
 		// this will error:
 		* = $3000
 		
-		// so would this:
+		// but this would not:
 		.relocate $4000
 ```
 
