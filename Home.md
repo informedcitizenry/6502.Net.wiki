@@ -2842,7 +2842,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe --wnoleft myasm.asm
+6502.Net.exe --Wno-unused-sections myasm.asm
 </pre>
 </td></tr>
 </table>
