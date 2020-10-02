@@ -787,7 +787,7 @@ colors	.fill 1000
 message	.cstring "SOME MESSAGE"	
 ```
 
-Note that in the example above, even though the "bss" section precedes the "text" section in memory, the latter will assemble first. The assembler keeps track internally where in memory sections begin and end. The Program Counter can be assigned within a section, and relocatable code can be defined as well, but any assembly or re-assignment to the Program Counter that causes it to cross the section boundary will cause an error.
+Note that in the example above, even though the "bss" section precedes the "text" section in memory, the latter will assemble first. The assembler keeps track internally where in memory sections begin and end. The Program Counter can be assigned within a section, but any assembly or re-assignment to the Program Counter that causes it to cross the section boundary (unless by using the `.relocate` directive)  will cause an error.
 
 ```asm
 		.dsection "engine", $1000, $3000
@@ -1007,7 +1007,7 @@ Repetitions can also be handled in while and for/next loops, where source can be
             .next
 ```
 
-Initialization nor conditional operands are not required, but the iteration is.
+Neither the initialization nor conditional parameters are required, but the iteration is.
 
 ```asm
             .let c = 3;
@@ -2829,6 +2829,16 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Option</b></td><td><code>--wleft</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Issue warnings about whitespaces before labels.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe --wnoleft myasm.asm
+</pre>
+</td></tr>
+</table><table>
+<tr><td><b>Option</b></td><td><code>--Wno-unused-sections</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Suppress warnings about unused sections.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
