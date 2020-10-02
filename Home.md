@@ -2137,7 +2137,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Name</b></td><td><code>.section</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set the binary output to assemble to the specified section. A section must be defined with <code>.dsection</code> before it is used, and it can only be selected once in the entire source.</td></tr>
+<tr><td><b>Definition</b></td><td>Set the binary output to assemble to the specified section. A section must be defined with <code>.dsection</code> before it is used.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>name</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
