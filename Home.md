@@ -1620,7 +1620,7 @@ done    rts
 <table>
 <tr><td><b>Name</b></td><td><code>.dsection</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>define a named code section. Sections must be defined before they are used, and before any other code is assembled.</td></tr>
+<tr><td><b>Definition</b></td><td>Define a named code section. Sections must be defined before they are used, and before any other code is assembled.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>"name", start[, end]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1632,7 +1632,7 @@ done    rts
 <table>
 <tr><td><b>Name</b></td><td><code>.echo</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Send a message to the console output on final pass. Note if the assembler
+<tr><td><b>Definition</b></td><td>Send a message to the console output on first pass, or each pass if <code>--echo-each-pass</code> was specified. Note if the assembler
 is in quiet mode, no output will be seen.</td></tr>
 <tr><td><b>Arguments</b></td><td>message</td></tr>
 <tr><td><b>Example</b></td><td>
