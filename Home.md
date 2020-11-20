@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.3.3
+Version 2.4.1
 
 ## Table of Contents
 
@@ -343,8 +343,8 @@ WARNING     =   "DO NOT POKE THE LION!"
 Note that all list elements must be of the same type (either numeric or string), and no element within a list can be re-assigned a different type later.
 
 ```asm
-    .let myarray = [1,2,3,4]
-	.let myarray[2] = "2" // this will cause an error
+    .let myarray = ["1","2","3","4"]
+	.let myarray[2] = 2 // this will cause an error
 ```
 
 ### Non-code (data) assembly
@@ -882,7 +882,7 @@ area            .function r=1
 Since the above function returns a value, it can be used as part of any math expression, just like any other function:
 
 ```asm
-                .word area(32)+5
+                .word area(51)+5
 ```
 
 Functions can even be invoked stand-alone with the `.invoke` directive:
@@ -1073,7 +1073,6 @@ Because the 65xx architecture uses differing addressing modes for the same mnemo
 
 ```asm
             $c000
-
             // zero-page loadA
             lda 42          // > .c000 a5 2a
 
