@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.1
+Version 2.4.2
 
 ## Table of Contents
 
@@ -46,7 +46,7 @@ Version 2.4.1
     - [Switch Blocks](#switch-blocks)
   - [Loop Assembly](#loop-assembly)
     - [Simple Repetitions](#simple-repetitions)
-    - [For/Next](#for-next)
+    - [For/Next and Foreach/Next](#fornext-and-foreachnext)
     - [While](#while)
 - [CPU-Specific Assembly](#cpu-specific-assembly)
   - [The .cpu Directive](#setting-the-cpu-in-source)
@@ -996,7 +996,7 @@ These repetitions can also be nested, as shown below.
             rts
 ```
 
-#### For/Next
+#### For/Next and Foreach/Next
 
 Repetitions can also be handled in while and for/next loops, where source can be emitted repeatedly until a condition is met.  iteration variable can optionally be initialized, with the advantage is the variable itself can be referenced inside the loop.
 
@@ -1040,6 +1040,22 @@ If required, loops can be broken out of using the `.break` directive, or continu
                 lda #'A'
                 jsr $ffd2
             .next
+```
+
+You can also enumerate through each element in a list with `.foreach`:
+
+```asm
+			.let mylist = [1,3,5]
+			.foreach val, mylist
+				.echo val
+			.next
+			/*
+			outputs:
+			
+			1
+			3
+			5
+			*/
 ```
 
 #### While
@@ -1098,9 +1114,10 @@ For convenience, long branch instructions are available to the programmer, where
             ldx #0
             ...
             /* gets assembled as =>
-            .C000  f0 03        beq $c005
-            .c002  4c 00 c1     jmp $c100
-            .c005  a2 00
+			.c000  b1 19          lda ($19),y
+            .C002  f0 03          beq $c007
+            .c004  4c 00 c1       jmp $c100
+            .c007  a2 00		  ldx #$00
             */
 ```
 
@@ -1732,18 +1749,18 @@ start       ; same as start .equ *
 </td></tr>
 </table>
 <table>
-<tr><td><b>Name</b></td><td><code>.[el]if[[n]def]</code>/<code>.endif</code></td></tr>
+<tr><td><b>Name</b></td><td><code>.[else]if[[n]def]</code>/<code>.endif</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>All source inside condition blocks are assembled if evaluated to true. The "non-definition" conditions are evaluated on each pass:
     <ul>
-        <li><code>.if &lt;expression&gt;</code>   - Assemble if the expression is true</li>
-        <li><code>.ifdef &lt;symbol&gt;</code>    - Assemble if the symbol is defined on first pass</li>
-        <li><code>.ifndef &lt;symbol&gt;</code>   - Assemble if the symbol is not defined on first pass</li>
-        <li><code>.elif &lt;expression&gt;</code> - Assemble if expression is true and previous conditions are false</li>
-        <li><code>.elifdef &lt;symbol&gt;</code>  - Assemble if symbol is defined on first pass and previous conditions are false</li>
-        <li><code>.elifndef &lt;symbol&gt;</code> - Assemble if symbol is not defined on first pass and previous conditions are false</li>
-        <li><code>.else</code>                    - Assemble if previous conditions are false</li>
-        <li><code>.endif</code>                   - End of condition block
+        <li><code>.if &lt;expression&gt;</code>     - Assemble if the expression is true</li>
+        <li><code>.ifdef &lt;symbol&gt;</code>      - Assemble if the symbol is defined on first pass</li>
+        <li><code>.ifndef &lt;symbol&gt;</code>     - Assemble if the symbol is not defined on first pass</li>
+        <li><code>.elseif &lt;expression&gt;</code> - Assemble if expression is true and previous conditions are false</li>
+        <li><code>.elseifdef &lt;symbol&gt;</code>  - Assemble if symbol is defined on first pass and previous conditions are false</li>
+        <li><code>.elseifndef &lt;symbol&gt;</code> - Assemble if symbol is not defined on first pass and previous conditions are false</li>
+        <li><code>.else</code>                      - Assemble if previous conditions are false</li>
+        <li><code>.endif</code>                     - End of condition block
     </ul>
 </td></tr>
     <tr><td><b>Arguments</b></td><td><code>condition</code>/<code>symbol</code></td></tr>
@@ -1753,7 +1770,7 @@ start       ; same as start .equ *
         cycles = 1
         .if cycles == 1
             nop
-        .elif cycles == 2
+        .elseif cycles == 2
             nop
             nop
         .endif
@@ -1770,11 +1787,28 @@ start       ; same as start .equ *
 <tr><td><b>Arguments</b></td><td><code>[init_expression[, condition, ],iteration_expression[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-        .let x = 0
-        .for , pages = $100, pages < $800, pages = pages + $100, x = x + 1
-            ldx #x
+        .let value = 0
+        .for pages = $100, pages < $800, pages = pages + $100, value = value + 1
+            ldx #value
             stx pages
         .next
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.foreach</code>/<code>.next</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Enumerate the contents of a list symbol, or the characters in a string symbol.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>enumeration, list</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+		.let dogs = ["FIDO", "ROVER"]
+		.foreach dog, dogs
+			.foreach chr, dog
+				.char chr 
+			.next
+		.next
+		// > 46 49 44 4f 52 ...
 </pre>
 </td></tr>
 </table>
