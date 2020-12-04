@@ -56,7 +56,7 @@ Version 2.4.3.1
 	- [Pseudo Branch Instructions](#pseudo-branch-instructions)
 	- [65816 Specific Directives](#65816-specific-directives)
   - [Z80 Implied Accumulator Instructions](#z80-implied-accumulator-instructions)
-  - [Motorola 6809 Direct Page](#motorola-6809-direct-page)
+  - [WDC 65816 and Motorola 6809 Direct Page](#wdc-65816-and-motorola-6809-direct-page)
 - [Reference](#reference)
   - [Pseudo-Ops](#pseudo-ops)
   - [Other Assembler Directives](#other-assembler-directives)
