@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.2
+Version 2.4.3.1
 
 ## Table of Contents
 
@@ -21,6 +21,7 @@ Version 2.4.2
   - [Binary data](#binary-data)
   - [Uninitialized data](#uninitialized-data)
   - [Text data](#text-data)
+  - [Non-Decimal Numeric Strings](#non-decimal-numeric-strings)
   - [String Format function](#string-format-function)
   - [Encodings](#encodings)
   - [Escape sequences](#escape-sequences)
@@ -353,22 +354,23 @@ Note that all list elements must be of the same type (either numeric or string),
 
 In addition to CPU mnemonics, data can also be assembled. Expressions evaluate internally as double-precision floating point numbers before they are cast to an integral value of desired size. If the value given in the expression exceeds the data size, this will cause an illegal quantity error. The following pseudo-ops are available:
 
-| Directive  | Size                      								|
+| Directive  | Size                      				|
 | :--------- | :------------------------------------------------------- |
-| `.byte`    | One byte unsigned         								|
-| `.sbyte`   | One byte signed           								|
-| `.addr`    | Two byte address          								|
-| `.sint`    | Two bytes signed          								|
-| `.word`    | Two bytes unsigned        								|
-| `.rta`     | Two byte return address   								|
-| `.lint`    | Three bytes signed        								|
-| `.long`    | Three bytes unsigned      								|
-| `.dint`    | Four bytes signed         								|
-| `.dword`   | Four bytes unsigned       						 		|
-| `.align`   | Zero or more bytes        						 		|
-| `.fill`    | One or more bytes        	 					 		|
+| `.byte`    | One byte unsigned         				|
+| `.char`    | One byte signed           				|
+| `.sbyte`   | One byte signed           				|
+| `.addr`    | Two byte address          				|
+| `.sint`    | Two bytes signed          				|
+| `.word`    | Two bytes unsigned        				|
+| `.rta`     | Two byte return address   				|
+| `.lint`    | Three bytes signed        				|
+| `.long`    | Three bytes unsigned      				|
+| `.dint`    | Four bytes signed         				|
+| `.dword`   | Four bytes unsigned       				|
+| `.align`   | Zero or more bytes        				|
+| `.fill`    | One or more bytes        	 			|
 | `.cbmfltp` | Five byte packed (CBM/MS) binary representation of float	|
-| `.cbmflt`  | Six byte (CBM/MS) binary representation of float  		|
+| `.cbmflt`  | Six byte (CBM/MS) binary representation of float  	|
 
 Data is assembled in the byte order appropriate to the target CPU. Each value can be a constant or expression:
 
@@ -425,6 +427,22 @@ Strings can be assembled in a few different ways, according to the needs of the 
 | `.pstring`    | A Pascal-style string, its size in the first byte                             |
 
 Since `.pstring` strings use a single byte to denote size, no string can be greater than 255 bytes. Since `.nstring` and `.lstring` make use of the high and low bits, bytes must not be greater in value than 127, nor less than 0.
+
+#### Non-decimal numeric strings
+
+With `.bstring` and `.hstring`, you can insert long strings of binary or hexadecimal values, represented by string literals.
+
+```asm
+	.bstring "0110101111010100110"
+	.hstring "FD306E718905B24CC116"
+```
+
+These two statements are essentially the same as
+
+```asm
+	.byte $35,ea,$06
+	.byte $fd,$30,$6e,$71,$89,$05,$b2,$4c,$c1,$16
+```
 
 ##### String Format function
 
@@ -645,18 +663,6 @@ routine     lda &long_address   // load the absolute value of long_address
                                 // (truncate bank byte) into accummulator
 ```
 
-One note about the byte extraction operators: A recent update has changed how these expressions are evaluated. Previously an extractor operator was treated with the highest order of operation in an expression, but now extractions are evaluated at the end of an expression, a behavior in accordance with other popular 6502-based assemblers. So, for instance the expression
-
-```asm
-			lda #<messages*2
-```
-
-would multiply the LSB of the address called `messages` by 2. Now, the entire expression is treated as one and the LSB is taken. To emit according to the previous way, a simple code refactor would be:
-
-```asm
-			lda #(<messages)*2
-```
-
 #### Math Functions
 
 Several built-in math functions that can also be called as part of the expressions.
@@ -672,8 +678,8 @@ See the [section below](#built-in-functions) on functions for a full list of ava
 The math constants π and _e_ are defined as `MATH_PI` and `MATH_E`, respectively, and can be referenced in expressions as follows:
 
 ```asm
-            .dword sin(MATH_PI/3) * 10  // > 08
-            .dword pow(MATH_E,2)        // > 07
+            .byte sin(MATH_PI/3) * 10  // > 08
+            .byte pow(MATH_E,2)        // > 07
 ```
 
 The logical constants `true` and `false` are available to conditional expressions:
@@ -1045,17 +1051,17 @@ If required, loops can be broken out of using the `.break` directive, or continu
 You can also enumerate through each element in a list with `.foreach`:
 
 ```asm
-			.let mylist = [1,3,5]
-			.foreach val, mylist
-				.echo val
-			.next
-			/*
-			outputs:
-			
-			1
-			3
-			5
-			*/
+            .let mylist = [1,3,5]
+            .foreach val, mylist
+            	.echo val
+            .next
+            /*
+            outputs:
+            
+            1
+            3
+            5
+            */
 ```
 
 #### While
@@ -1088,7 +1094,7 @@ The `.cpu` directive recognizes several options, the same as those available in 
 Because the 65xx architecture uses differing addressing modes for the same mnemonics, by default 6502.Net selects the appropriate instruction based on the minimum required size to express the operand. For instance `lda 42` can either be interpreted to be zero-page or absolute addressing, but 6502.Net will choose zero-page. Similarly, for the 65C816 `lda $c000` could either be an absolute or long address, but 6502.Net will again choose the shorter (and faster!) instruction to assemble. You can, however, force the assembler to choose the larger mode explicitly by pre-fixing the operand with the bit-size enclosed in square brackets.
 
 ```asm
-            $c000
+            * = $c000
             // zero-page loadA
             lda 42          // > .c000 a5 2a
 
@@ -1114,10 +1120,10 @@ For convenience, long branch instructions are available to the programmer, where
             ldx #0
             ...
             /* gets assembled as =>
-			.c000  b1 19          lda ($19),y
+            .c000  b1 19          lda ($19),y
             .C002  f0 03          beq $c007
             .c004  4c 00 c1       jmp $c100
-            .c007  a2 00		  ldx #$00
+            .c007  a2 00	  ldx #$00
             */
 ```
 
@@ -1125,7 +1131,27 @@ Naturally, these instructions break compatibility with nearly all other assemble
 
 ### 65816 Specific Directives
 
-Immediate mode on the 65816 can emit different output based on the expected size. 6502.Net must be told which size to use for which register in order to assemble the correct number of bytes for immediate mode operations. Use `.m8` for 8-bit accumulator and `.m16` for 16-bit accumulator; `.x8` for 8-bit index registers and `.x16` for 16-bit index registers.
+Immediate mode on the 65816 can emit different output based on the `p` register status. Eight-bit modes for registers are default, but 6502.Net can either infer the size when assembling `rep` and `sep` operations, or explicitly be told which size to use for which register in order to assemble the correct number of bytes for immediate mode operations. For automatically attempting to infer the register size, you can pass the command-line option `--autosize-registers` or include the `.auto` directive in your source:
+
+```asm
+            lda #$c0
+            .auto
+            rep #%0010_0000
+            lda #$c000
+```
+
+The `.manual` directive turns this behavior off:
+
+```asm
+            .auto
+            rep #%0010_0000
+            lda #$c000
+            .manual
+            sep #%0010_0000
+            lda #$c0	// > a9 c0 00 (still 16-bit)
+```
+
+If you want to manually set register sizes, use the `.m8` for 8-bit accumulator and `.m16` for 16-bit accumulator; `.x8` for 8-bit index registers and `.x16` for 16-bit index registers.
 
 ```asm
             rep #%00110000
@@ -1138,8 +1164,6 @@ Immediate mode on the 65816 can emit different output based on the expected size
             ldy #$1000
             jml $101200
 ```
-
-Eight-bit modes for registers are default.
 
 You can also set all registers to the same size with `.mx8` and `.mx16` respectively.
 
@@ -1158,16 +1182,16 @@ As [discussed earlier](#banks), 6502.Net allows you to select the current progra
 
 All of the Z80 instructions that are implied to work on the accumulator, such as `sub b`, can also be written as `sub a,b`. Similarly, the logical operations, such as `xor a` can also be written as `xor a,a`.
 
-### Motorola 6809 Direct Page
+### WDC 65816 and Motorola 6809 Direct Page
 
-The M6809 supports direct page mode addressing, for pages other than zero page, which in turn can lead to more efficient code when addresses are referenced in that page. But the assembler cannot infer the current direct page, so it is necessary to tell it so by using the `.dp` directive.
+Both the 65816 and the M6809 support direct page mode addressing, for pages other than zero page, which in turn can lead to more efficient code when addresses are referenced in that page. But the assembler cannot infer the current direct page, so it is necessary to tell it so by using the `.dp` directive.
 
 ```asm
-
-		lda #$42
-		tfr a,dp
-		.dp $42		; treat all extended addresses in page $42 as direct
-		lda $4231	; > 96 31
+            .cpu "m6809"
+            lda #$42
+            tfr a,dp
+            .dp $42	; treat all extended addresses in page $42 as direct
+            lda $4231	; > 96 31
 ```
 
 This behavior can be reset by setting the `.dp` directive back to zero (default).
@@ -1221,6 +1245,19 @@ expressed bytes will be assembled until the point the program counter reaches it
       .binary     "subroutines.prg",2,1000
                   // strip off start address, only take first
                   // 1000 bytes thereafter.
+</pre>
+</td></tr></table>
+<table>
+<tr><td><b>Name</b></td><td><code>.bstring</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a string representation of binary data. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized. String can either be a series of <code>1</code>s and <code>0</code>s, or alternatively, a series of <code>#</code>s and <code>.</code>s.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+      * = $033c
+      .bstring "001110010011100000110111001101100011010100110100001100110011001000110001"
+      // >033c 39 38 37 36 35 34 33 32
+      // >0344 31
 </pre>
 </td></tr></table>
 <table>
@@ -1310,6 +1347,17 @@ expressed bytes will be assembled until the point the program counter reaches it
 </pre>
 </td></tr></table>
 <table>
+<tr><td><b>Name</b></td><td><code>.hstring</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Insert a string representation of hexadecimal data. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized..</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        * = $1000
+        .hstring "ffc0ffd2" // >1000 ff c0 ff d2                       
+</pre>
+</td></tr></table>
+<table>
 <tr><td><b>Name</b></td><td><code>.lint</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Insert a signed 24-bit value or values between -8388608 and 8388607 into the assembly, according to CPU endianness. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
@@ -1364,7 +1412,7 @@ message .lstring "HELLO"   // >c100 90 8a 98 98 9f
         ld  hl,message
 -       ld  a,(hl)          // next char
         ld  b,a             // copy to .b to test high bit
-        and #%01111111      // turn off high bit...
+        and %01111111       // turn off high bit...
         ld  (de),a          // and print
         rlc b               // high bit into carry
         jr  c,done          // if set we printed final char
@@ -1464,6 +1512,19 @@ The directives below do not directly emit output but are responsible for other u
         nop
         .assert 5 == 6              // standard assertion error thrown
         .assert * < $0801, "Uh oh!" // custom error output
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.auto</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler to automatically adjust the register size when assembling <code>rep</code> and <code>sep</code> operations when the assembler is in <code>65816</code> mode. Note this behavior can also be enabled with the <code>--autosize-registers</code> option from the command line. See also the <code>.m8</code>, <code>.m16</code>, <code>.x8</code>, <code>.x16</code>, <code>.mx8</code>, and <code>.mx16</code> directives.</td></tr>
+<tr><td><b>Arguments</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+	  .auto 
+      rep #$20 // immediate mode now 16-bits for accumulator
+      lda #$13 // < a9 13 00
 </pre>
 </td></tr>
 </table>
@@ -1621,11 +1682,11 @@ done    rts
 <table>
 <tr><td><b>Name</b></td><td><code>.dp</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Sets or resets the assembler from direct page mode for M6809 assembly. Direct page mode treats direct page instructions as extended instructions, and vice versa.</td></tr>
+<tr><td><b>Definition</b></td><td>Sets or resets the assembler from direct page mode for 65816 and M6809 assembly. Direct page mode treats direct page instructions as extended instructions, and vice versa.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>name</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-		.cpu "m6809"
+		.cpu "65816"
 		.dp $ff
         lda $ffd2	// > 96 d2
 		.dp 0	
@@ -1802,13 +1863,13 @@ start       ; same as start .equ *
 <tr><td><b>Arguments</b></td><td><code>enumeration, list</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-		.let dogs = ["FIDO", "ROVER"]
-		.foreach dog, dogs
-			.foreach chr, dog
-				.char chr 
-			.next
+	.let dogs = ["FIDO", "ROVER"]
+	.foreach dog, dogs
+		.foreach chr, dog
+			.char chr 
 		.next
-		// > 46 49 44 4f 52 ...
+	.next
+	// > 46 49 44 4f 52 ...
 </pre>
 </td></tr>
 </table>
@@ -1819,11 +1880,9 @@ start       ; same as start .equ *
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-        .let x = 0
-        .for , pages = $100, pages < $800, pages = pages + $100, x = x + 1
-            ldx #x
-            stx pages
-        .next
+mylabel		= 3
+			lda #mylabel
+			.forcepass
 </pre>
 </td></tr>
 </table>
@@ -1943,7 +2002,7 @@ boundscheck .function amount, bound
 <table>
 <tr><td><b>Name</b></td><td><code>.m8</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the accumulator as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode.</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the accumulator as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode. Note accummulator size can be auto-deduced using the <code>.auto</code> directive or the <code>--autosize-registers</code> command line option.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1956,7 +2015,7 @@ boundscheck .function amount, bound
 <table>
 <tr><td><b>Name</b></td><td><code>.m16</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the accumulator as 16-bit (two bytes). Useful for when the assembler is in <code>65816</code> mode.</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the accumulator as 16-bit (two bytes). Useful for when the assembler is in <code>65816</code> mode. Note accummulator size can be auto-deduced using the <code>.auto</code> directive or the <code>--autosize-registers</code> command line option.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2007,6 +2066,21 @@ print       .macro  value = 13, printsub = $ffd2
 </td></tr>
 </table>
 <table>
+<tr><td><b>Name</b></td><td><code>.manual</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler not to automatically adjust the register size when assembling <code>rep</code> and <code>sep</code> operations when the assembler is in <code>65816</code> mode. Note this behavior is enabled by the <code>.auto</code> directive and the <code>--autosize-registers</code> option from the command-line. See also the <code>.m8</code>, <code>.m16</code>, <code>.x8</code>, <code>.x16</code>, <code>.mx8</code>, and <code>.mx16</code> directives.</td></tr>
+<tr><td><b>Arguments</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+	  .auto
+	  rep #$20	// Immediate mode now 16-bits for accumulator
+	  .manual 
+      sep #$20 // Immediate mode is still 16-bits
+      lda #$13 // < a9 13 00
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Name</b></td><td><code>.map</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Maps a character or range of characters to custom binary output in the selected encoding. Note: <code>none</code> is not affected by <code>.map</code> and <code>.unmap</code> directives. It is recommended to represent individual char literals as strings.
@@ -2027,7 +2101,7 @@ print       .macro  value = 13, printsub = $ffd2
 <table>
 <tr><td><b>Name</b></td><td><code>.mx8</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Directs the assembler to treat all immediate mode operations as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode.</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler to treat all immediate mode operations as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode. Note accummulator and index register sizes can be auto-deduced using the <code>.auto</code> directive or the <code>--autosize-registers</code> command-line option.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2042,7 +2116,7 @@ print       .macro  value = 13, printsub = $ffd2
 <table>
 <tr><td><b>Name</b></td><td><code>.mx16</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Directs the assembler to treat all immediate mode operations as 16-bit (two bytes). Useful for when the assembler is in <code>65816</code> mode.</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler to treat all immediate mode operations as 16-bit (two bytes). Useful for when the assembler is in <code>65816</code> mode. Note accumulator and index register sizes can be auto-deduced using the <code>.auto</code> directive or the <code>--autosize-registers</code> command-line option.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2119,6 +2193,7 @@ printloop   lda message,x
 done        rts
 message     .cstring "HELLO, HIGH CODE!"
             .endrelocate
+			nop
             /* outputs the following =>
             &gt;0801 0b 08 0a 00
             &gt;0805 9e 32 30 36 31 00
@@ -2129,17 +2204,19 @@ message     .cstring "HELLO, HIGH CODE!"
             &gt;0815 e8                    inx
             &gt;0816 d0 f7                 bne -
             &gt;0818 4c 00 c0              jmp $c000
-            &gt;081b a2 00                 ldx #$00
-            &gt;081d bd 0f c0    printloop lda message,x
-            &gt;0820 f0 07                 beq done
-            &gt;0822 20 d2 ff              jsr $ffd2
-            &gt;0825 e8                    inx
-            &gt;0826 4c 02 c0              jmp printloop
-            &gt;0829 60          done      rts
+			&gt;c000			 highcode
+            &gt;c000 a2 00                 ldx #$00
+            &gt;c002 bd 0f c0    printloop lda message,x
+            &gt;c005 f0 07                 beq done
+            &gt;c007 20 d2 ff              jsr $ffd2
+            &gt;c00a e8                    inx
+            &gt;c00b 4c 02 c0              jmp printloop
+            &gt;c00e 60          done      rts
             ;; message
-            &gt;082a 48 45 4c 4c 4f 2c 20 48
-            &gt;0832 49 47 48 20 43 4f 44 45
-            &gt;083a 21 00  
+            &gt;c00f 48 45 4c 4c 4f 2c 20 48
+            &gt;c017 49 47 48 20 43 4f 44 45
+            &gt;c01f 21 00  
+	    &gt;083b					   nop
             */
 </pre>
 </td></tr>
@@ -2260,7 +2337,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Name</b></td><td><code>.x8</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the index registers as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode.</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the index registers as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode. Note index register size can be auto-deduced using the <code>.auto</code> directive or the <code>--autosize-registers</code> command-line option.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2274,7 +2351,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Name</b></td><td><code>.x16</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the index registers as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode.</td></tr>
+<tr><td><b>Definition</b></td><td>Directs the assembler to treat immediate mode operations on the index registers as 8-bit (one byte). Useful for when the assembler is in <code>65816</code> mode. Note index register size can be auto-deduced using the <code>.auto</code> directive or the <code>--autosize-registers</code> command-line option.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2522,7 +2599,7 @@ message     .cstring "HELLO, HIGH CODE!"
 
 ### Command-line options
 
-6502.Net accepts several arguments, requiring at least one. If no option flag precedes the argument, it is considered an input file. Multiple input files can be assembled. If no output file is specified, source is assembled to `a.out` within the current working directory. Below are the available option flags and their parameters. Mono users note for the examples you must put `mono` in front of the executable.
+6502.Net accepts several arguments, requiring at least one. If no option flag precedes the argument, it is considered an input file. Multiple input files can be assembled. If no output file is specified, source is assembled to `a.out` within the current working directory. Below are the available option flags and their parameters.
 
 <table>
 <tr><td><b>Option</b></td><td><code>-a</code></td></tr>
@@ -2792,6 +2869,18 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>-r</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--autosize-registers</code></td></tr>
+<tr><td><b>Definition</b></td><td>Direct assembler to autosize the accumulator and index registers to 8- or 16-bit when assembling the <code>rep</code> and <code>sep</code> operations in <code>65816</code> mode.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe -r myasm.asm --cpu=65816
+6502.Net.exe --autosize-registers myasm.asm -cpu=65816
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>-s</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>--no-source</code></td></tr>
 <tr><td><b>Definition</b></td><td>Do not list original source in the assembly listing.</td></tr>
@@ -2882,7 +2971,7 @@ message     .cstring "HELLO, HIGH CODE!"
 
 ### Building from a Configuration File
 
-To simplify handling of build options, using `--config` option allows to pre-configure the assembler so that options are set in a configuration file. The file format is a JSON string. A typical configuration might like this:
+To simplify handling of build options, the `--config` option allows one to pre-configure the assembler so that options are set in a configuration file. The file format is a JSON string. A typical configuration might look like this:
 
 ```json
 {
@@ -2897,7 +2986,7 @@ To simplify handling of build options, using `--config` option allows to pre-con
     "outputFile": "program.bin"
 }
 ```
-You can also have 6502.Net generate a config file for you by passing the `--createconfig` option and specifying the template. The command line options below:
+You can also have 6502.Net generate a config file for you by passing the `--createconfig` option and specifying the template from the other command-line options:
 ```
 6502.Net.exe mysource.s /lib/mylib.s --output=myoutput.bin --error=errors.txt --list=mylistfile.s --format=cbm --cpu=6502i --dsections=zp,$02,$100 text,$0801,$a000 --createconfig=a
 ```
