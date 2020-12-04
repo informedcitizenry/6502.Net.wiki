@@ -2193,7 +2193,7 @@ printloop   lda message,x
 done        rts
 message     .cstring "HELLO, HIGH CODE!"
             .endrelocate
-			nop
+            nop
             /* outputs the following =>
             &gt;0801 0b 08 0a 00
             &gt;0805 9e 32 30 36 31 00
@@ -2204,7 +2204,7 @@ message     .cstring "HELLO, HIGH CODE!"
             &gt;0815 e8                    inx
             &gt;0816 d0 f7                 bne -
             &gt;0818 4c 00 c0              jmp $c000
-			&gt;c000			 highcode
+            &gt;c000			 highcode
             &gt;c000 a2 00                 ldx #$00
             &gt;c002 bd 0f c0    printloop lda message,x
             &gt;c005 f0 07                 beq done
@@ -2216,7 +2216,7 @@ message     .cstring "HELLO, HIGH CODE!"
             &gt;c00f 48 45 4c 4c 4f 2c 20 48
             &gt;c017 49 47 48 20 43 4f 44 45
             &gt;c01f 21 00  
-	    &gt;083b					   nop
+	    &gt;083b ea                    nop
             */
 </pre>
 </td></tr>
