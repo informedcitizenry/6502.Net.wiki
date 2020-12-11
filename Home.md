@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.3.1
+Version 2.4.3.2
 
 ## Table of Contents
 
@@ -813,7 +813,7 @@ Section start addresses can be retrieved in source with the `section()` function
 In certain cases, since the Program Counter itself cannot go past the 64K boundary, it is necessary to change bank addressing using the `.bank` directive. This is particularly useful for 65816 long address instructions:
 
 ```asm
-			.cpu "65816"
+            .cpu "65816"
             mvn here,there
             jsl bank1_addr  // > 22 00 10 01
             ...
@@ -879,22 +879,22 @@ today       .macro
 Custom functions are similar to macros in that they are composed of several lines and accept parameters:
 
 ```asm
-area            .function r=1
-                    .errorif r < 0, "Radius cannot be negative."
-                    .return MATH_PI * pow(r,2)
-                .endfunction
+area        .function r=1
+                .errorif r < 0, "Radius cannot be negative."
+            .return MATH_PI * pow(r,2)
+            .endfunction
 ```
 
 Since the above function returns a value, it can be used as part of any math expression, just like any other function:
 
 ```asm
-                .word area(51)+5
+            .word area(51)+5
 ```
 
 Functions can even be invoked stand-alone with the `.invoke` directive:
 
 ```asm
-                .invoke myfunnyfunction()
+            .invoke myfunnyfunction()
 ```
 
 All variables declared inside functions are considered local in scope to that function.
@@ -914,8 +914,8 @@ Assembly can be stopped on the current pass with the `.end` directive. But be ca
 The `.goto` directive will set the assembler to the labeled line specified in the operand:
 
 ```asm
-        .goto code_end
-        ... // stuff that won't be assembled
+            .goto code_end
+            ... // stuff that won't be assembled
 code_end    rts
 ```
 
@@ -1035,7 +1035,7 @@ Neither the initialization nor conditional parameters are required, but the iter
 If required, loops can be broken out of using the `.break` directive, or continue to the next iteration using the `.continue` directive:
 
 ```asm
-			* = $900
+            * = $900
             .for i = 0, i < 512, i = i + 1
                 .if * >= $1000
                     .break          // make sure assembly does not go past $1000
@@ -2286,7 +2286,7 @@ message     .cstring "HELLO, HIGH CODE!"
       .encoding "myencoding"
       .unmap "A"
       .unmap "π"        // revert to UTF-8 encoding
-      .byte 'A', 'π'    // >> 41 cf 80
+      .word 'A', 'π'    // >> 41 00 cf 80
       .unmap "09"
       .string "2017"    // >> 32 30 31 37
 </pre>
