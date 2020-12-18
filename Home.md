@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.3.2
+Version 2.4.3.3
 
 ## Table of Contents
 
@@ -2834,6 +2834,18 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>-n</code></td></tr>
+<tr><td><b>Alias</b></td><td>--no-stats</td></tr>
+<tr><td><b>Definition</b></td><td>Do not print assembly statistics, such as start address, end addresssed, bytes assembled.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm -n
+6502.Net.exe myasm.asm --no-stats
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>-o</code></td></tr>
 <tr><td><b>Alias</b></td><td>--output</td></tr>
 <tr><td><b>Definition</b></td><td>Output the assembly to the specified output file. A valid output filename is a required parameter.</td></tr>
@@ -2905,12 +2917,13 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--version</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Option</b></td><td><code>-V</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--version</code></td></tr>
 <tr><td><b>Definition</b></td><td>Prints the current version of 6502.Net.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
+6502.Net.exe -V
 6502.Net.exe --version
 </pre>
 </td></tr>
