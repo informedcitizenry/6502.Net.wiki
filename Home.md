@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.3.3
+Version 2.4.3.4
 
 ## Table of Contents
 
@@ -1194,6 +1194,14 @@ Both the 65816 and the M6809 support direct page mode addressing, for pages othe
             lda $4231	; > 96 31
 ```
 
+For the M6809, the pseudo-op `.tfradp` is a short-hand way to achieve the above code. `.tfrbdp` works similarly.
+
+```asm
+            ldb #$42
+            tfr b,dp
+            .dp $42	; treat all extended addresses in page $42 as direct
+```
+
 This behavior can be reset by setting the `.dp` directive back to zero (default).
 
 ## Reference
@@ -2274,6 +2282,30 @@ message     .cstring "HELLO, HIGH CODE!"
         .endswitch
 </pre>
 </td></tr></table>
+<table>
+<tr><td><b>Name</b></td><td><code>.tfradp</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>In M6809 mode, load the accumulator with <code>page</code>, transfer to the direct page register, and set the page mode.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>page</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        .tfradp $42
+		// assembles to 86 42 1f 8b 
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.tfrbdp</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>In M6809 mode, load the B register with <code>page</code>, transfer to the direct page register, and set the page mode.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>page</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        .tfrbdp $42
+		// assembles to c6 10 1f 9b 
+</pre>
+</td></tr>
+</table>
 <table>
 <tr><td><b>Name</b></td><td><code>.unmap</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
