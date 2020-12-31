@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.3.4
+Version 2.4.3.5
 
 ## Table of Contents
 
@@ -440,7 +440,7 @@ With `.bstring` and `.hstring`, you can insert long strings of binary or hexadec
 These two statements are essentially the same as
 
 ```asm
-	.byte $35,ea,$06
+	.byte $6b,$d4,$06 
 	.byte $fd,$30,$6e,$71,$89,$05,$b2,$4c,$c1,$16
 ```
 
@@ -685,7 +685,7 @@ The math constants π and _e_ are defined as `MATH_PI` and `MATH_E`, respectivel
 The logical constants `true` and `false` are available to conditional expressions:
 
 ```asm
-            .if (i > 3) == false
+            .if (i > 3 == false)
                 .goto end
             .endif
 ```
@@ -752,7 +752,7 @@ To reset the program counter back to its regular position use the `.endrelocate`
             ...
             jmp finish
 torelocate:
-            relocate newlocation
+            .relocate newlocation
             ...
             .endrelocate
             ;; done with movable code, do final cleanup
@@ -1051,16 +1051,16 @@ If required, loops can be broken out of using the `.break` directive, or continu
 You can also enumerate through each element in a list with `.foreach`:
 
 ```asm
-            .let mylist = [1,3,5]
+            .let mylist = [2,4,6]
             .foreach val, mylist
             	.echo val
             .next
             /*
             outputs:
             
-            1
-            3
-            5
+            2
+            4
+            6
             */
 ```
 
@@ -1214,8 +1214,8 @@ Note that every argument, unless specified, is a legal mathematical expression, 
 
 <table>
 <tr><td><b>Name</b></td><td><code>.addr</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>.word</code></td></tr>
-<tr><td><b>Definition</b></td><td>Insert an unsigned 16-bit value or values between 0 and 65535 into the assembly. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Insert an unsigned integral 16-bit value or values between 0 and 65535 into the assembly. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>address[, address2[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1288,7 +1288,7 @@ expressed bytes will be assembled until the point the program counter reaches it
 <tr><td><b>Arguments</b></td><td><code>value[, value[, ...]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-      .cdbmflt 3.141592653
+      .cbmflt 3.141592653
 	  // > 82 00 49 0f da a1
 </pre>
 </td></tr></table>
@@ -1446,7 +1446,7 @@ message .nstring "hello"    // >68 65 6c 6c ef
 <table>
 <tr><td><b>Name</b></td><td><code>.rta</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Insert an unsigned 16-bit value or values between 0 and 65535 into the assembly. Similar to <code>.addr</code> and <code>.word</code>, except the value is decremented by one, yielding a return address. This is useful for building "rts jump" tables. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Definition</b></td><td>Insert an unsigned integral 16-bit value or values between 0 and 65535 into the assembly. Similar to <code>.addr</code> and <code>.word</code>, except the value is decremented by one, yielding a return address. This is useful for building "rts jump" tables. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>address[, address2[, ...]</code></td></tr>
 <tr><td><b>Example</b></td>
 <td><pre>
@@ -1504,6 +1504,21 @@ mysub   lda #13             // output newline
 </pre>
 </td></tr>
 </table>
+<table>
+<tr><td><b>Name</b></td><td><code>.word</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Insert an unsigned 16-bit value or values between 0 and 65535 into the assembly. Multiple arguments can be passed as needed. If <code>?</code> is passed then the data is uninitialized.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>address[, address2[, ...]</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        * = $c000
+mysub   lda #13                 // output newline
+        jsr chrout
+        rts
+        .addr mysub             // >c006 00 c0
+</pre>
+</td></tr></table>
+<table>
 
 ### Other Assembler Directives
 
@@ -2443,6 +2458,12 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Definition</b></td><td>Round up expression.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
 <tr><td><b>Example</b></td><td><code>.byte ceil(1.1)       // > 02</code></td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>char</code></td></tr>
+<tr><td><b>Definition</b></td><td>If in a string expression, returns the codepoint as a string character, or the Unicode codepoint mapped from the selected encoding.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>codepoint</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.echo char(34)		  // will output a space for default encoding</code></td></tr>
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>cos</code></td></tr>
