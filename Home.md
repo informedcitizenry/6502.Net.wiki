@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.3.5
+Version 2.4.3.6
 
 ## Table of Contents
 
@@ -1194,13 +1194,15 @@ Both the 65816 and the M6809 support direct page mode addressing, for pages othe
             lda $4231	; > 96 31
 ```
 
-For the M6809, the pseudo-op `.tfradp` is a short-hand way to achieve the above code. `.tfrbdp` works similarly.
+For the M6809, the pseudo-op `.tfradp` is a short-hand way to achieve the above code:
 
 ```asm
-            ldb #$42
-            tfr b,dp
-            .dp $42	; treat all extended addresses in page $42 as direct
+            .cpu "m6809"
+            .tfradp $42
+            lda $4231	; > 96 31
 ```
+
+`.tfrbdp` works similarly, using the `b` register instead of `a`.
 
 This behavior can be reset by setting the `.dp` directive back to zero (default).
 
@@ -1912,7 +1914,7 @@ mylabel		= 3
 <table>
 <tr><td><b>Name</b></td><td><code>.format</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>target</code> (deprecated)</td></tr>
-<tr><td><b>Definition</b></td><td>Set the format of the assembly output. This directive cannot be invoked once assembly has begun. See the <code>--format</code> option in the command-line notes below for the available formats.</td></tr>
+<tr><td><b>Definition</b></td><td>Set the format of the assembly output. This directive cannot be invoked once assembly has begun. See the <code>--format</code> option in the command-line notes below for the available formats. Also, note that this directive will have no effective if the <code>--patch</code> option is passed.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>format</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2823,7 +2825,7 @@ message     .cstring "HELLO, HIGH CODE!"
                 <li><code>srecmos</code> - <a href="http://srecord.sourceforge.net/man/man5/srec_mos_tech.html">MOS Technology formatted file</a>
             </ul>
         </li>
-    </ul>
+    </ul><b>NOTE:</b> This option is ignored if the <code>--patch</code> option is passed.
 </td></tr>
 <tr><td><b>Parameter</b></td><td><code>format</code></td></tr>
 <tr><td><b>Example</b></td><td>
@@ -2918,6 +2920,18 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Example</b></td><td>
 <pre>
 6502.Net.exe myasm.asm --dsections=zp,$02,$100 text,$033c,$03ff --output-section=text
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>-p</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--patch</code></td></tr>
+<tr><td><b>Definition</b></td><td>Patch the existing output file with the object code at the given byte offset. The offset can be any valid expression. <b>NOTE</b>: The <code>--format</code> option and the <code>.format</code> directive are ignored when this option is passed.</td></tr>
+<tr><td><b>Parameter</b></td><td><code>offset</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe fixes.asm -o myoutput.bin -p 4096
+6502.Net.exe fixes.asm --output=myoutput.bin --patch=BUGGY_CODE+$20
 </pre>
 </td></tr>
 </table>
