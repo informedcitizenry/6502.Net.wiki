@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.4.3.6
+Version 2.5.1
 
 ## Table of Contents
 
@@ -55,7 +55,10 @@ Version 2.4.3.6
   - [65xx Family](#65xx-family)
 	- [Pseudo Branch Instructions](#pseudo-branch-instructions)
 	- [65816 Specific Directives](#65816-specific-directives)
-  - [Z80 Implied Accumulator Instructions](#z80-implied-accumulator-instructions)
+	- [M65 Modes](#m65-modes)
+  - [Z80 and i8080](#z80-and-i8080)
+	- [Z80 Implied Accumulator Instructions](#z80-implied-accumulator-instructions)
+	- [i8080 and Z-80 Code Mixed In](#i8080-and-z-80-code-mixed-in)
   - [WDC 65816 and Motorola 6809 Direct Page](#wdc-65816-and-motorola-6809-direct-page)
 - [Reference](#reference)
   - [Pseudo-Ops](#pseudo-ops)
@@ -70,7 +73,7 @@ Version 2.4.3.6
 ## Overview
 
 
-The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the Motorola 6800 and 6809, the MOS 6502 and its variants, and the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1. 
+The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the Motorola 6800 and 6809, the MOS 6502 and its variants, the Intel 8080, and the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1. 
 
 6502.Net is a multi-pass assembler that supports symbolic and macro assembly, as well as advanced features like conditional and iterative assembly. Invoke it from a command line with the assembly source and (optionally) the output filename in the parameters. For instance, a `dotnet 6502.Net.dll myprg.asm` command will output assembly listing in `myprgm.asm` to binary output. To specify output file name use the `-o <file>` or `--output=<file>` option, otherwise the default output filename will be `a.out`.
 You can specify as many source files as assembly input as needed. 
@@ -318,11 +321,11 @@ Labels and variables can also be declared as lists:
 HIGHSCORES  = [ 10000, 9000, 8000, 7000, 5000 ]
 
 initgame:
-            ld hl,curr_hs
-            ld bc,HIGHSCORES[1]
-            ld (hl),c
-            inc hl
-            ld (hl),b
+			lxi l,curr_hs
+			lxi b,HIGHSCORES[1]
+			mov m,c
+			inx h
+			mov m,b
 ```
 
 List variable elements can be updated accordingly using subscript notation:
@@ -934,6 +937,21 @@ Conditional assembly is available using the `.if` and related directive.  Condit
             .endif
 ```
 
+#### Symbol Scopes
+
+**NOTE**: A recent update has changed the behavior of symbols defined within conditional blocks, such that any scope, label or variable defined within a conditional block is visible outside the block. This allows for such construction as:
+
+```asm
+	.ifdef DEBUG_MODE
+log    = 3
+	.endif
+	
+	...
+	lda #log
+```
+
+To conform to prior behavior where symbols are not available outside the condition block, you will now need to wrap them in an anonymous block or namespace.
+
 #### Switch Blocks
 
 Switch blocks can also be used for more compact conditional branching:
@@ -1129,7 +1147,7 @@ For convenience, long branch instructions are available to the programmer, where
 
 Naturally, these instructions break compatibility with nearly all other assemblers.
 
-### 65816 Specific Directives
+#### 65816 Specific Directives
 
 Immediate mode on the 65816 can emit different output based on the `p` register status. Eight-bit modes for registers are default, but 6502.Net can either infer the size when assembling `rep` and `sep` operations, or explicitly be told which size to use for which register in order to assemble the correct number of bytes for immediate mode operations. For automatically attempting to infer the register size, you can pass the command-line option `--autosize-registers` or include the `.auto` directive in your source:
 
@@ -1178,9 +1196,54 @@ You can also set all registers to the same size with `.mx8` and `.mx16` respecti
 ```
 As [discussed earlier](#banks), 6502.Net allows you to select the current program bank with the `.bank` directive, which is particularly useful for 65816 assembly, since much of its instruction set deals with addressing greater than 16-bits.
 
-### Z80 Implied Accumulator Instructions
+#### M65 Modes
+
+The MEGA65-based variant of the 65CE02 adds support for long and quad support through several new mnemonics: 
+
+```asm
+adcq
+aslq
+andq
+cpq
+deq
+eom
+eorq
+inq
+ldq
+lsrq
+neg
+orq
+rolq
+rorq
+sbcq
+stq
+```
+
+The conventions used to distinguish between base 6502/65CE02 mode and long/quad mode variants follows that of the [ACME cross assembler](https://sourceforge.net/projects/acme-crossass/):
+
+```asm
+	lda ($93),y // base 6502 indirect-indexed mode, assembles to: b1 93
+	lda [$93],z // long mode, assembles to: ea b2 93
+	ldq ($93),y // quad mode with new mnemonic, assembles to: 42 42 b1 93
+	ldq [$93]   // quad-long mode, assembles to: 42 42 ea b2 93
+```
+
+Note also the `nop` mnemonic is unavailable in m65 mode because the opcode `ea` is used to indicate long mode to the CPU.
+
+### Z80 and i8080
+
+#### Z80 Implied Accumulator Instructions
 
 All of the Z80 instructions that are implied to work on the accumulator, such as `sub b`, can also be written as `sub a,b`. Similarly, the logical operations, such as `xor a` can also be written as `xor a,a`.
+
+#### i8080 and Z-80 Code Mixed In
+
+Even though the Z80 is binary compatible with the i8080, only one instruction set can be used at a time. The `.cpu` directive is required to switch dialects, and a construction like the following would not be allowed:
+
+```asm
+		ldax d
+		ld (hl),a // error!
+``` 
 
 ### WDC 65816 and Motorola 6809 Direct Page
 
@@ -1675,7 +1738,7 @@ done    rts
 <table>
 <tr><td><b>Name</b></td><td><code>.cpu</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set the assembler to target the supported CPU. This must be the very first directive in the source. See the <code>--cpu</code> option in the command-line notes below for the available options.</td></tr>
+<tr><td><b>Definition</b></td><td>Set the assembler to target the supported CPU. See the <code>--cpu</code> option in the command-line notes below for the available options.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>cpu</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2692,10 +2755,13 @@ message     .cstring "HELLO, HIGH CODE!"
         <li><code>R65C02</code>      - Legal 6502, 65C02 and RC6502 instructions</li>
         <li><code>W65C02</code>      - Legal 6502, 65C02, RC6502 and W65C02 instructions</li>
         <li><code>65CE02</code>      - Legal 6502, 65C02, RC6502 and 65CE02 instructions</li>
+		<li><code>45GS02</code>		 - All the 65CE02 instructions, plus two new opcodes: EOM and MAP</li>
+		<li><code>m65</code>		 - MEGA65 variant of the 45GS02 with support for long and quad modes</li>
 		<li><code>HuC6280</code>     - Legal 6502, 65C02, RC6502 and Hudson C6280 instructions</li>
         <li><code>65816</code>       - Legal 6502, 65C02 and W65C816 instructions</li>
 		<li><code>m6800</code>		 - Motorola 6800 instructions</li>
 		<li><code>m6809</code>		 - Motorola 6809 instructions</li>
+		<li><code>i8080</code>		 - Intel 8080 instructions</li>
         <li><code>z80</code>         - Z80 instructions</li>
 </ul>
 </td></tr>
@@ -3199,6 +3265,12 @@ All directives and mnemonics are reserved, and cannot be used for symbol names, 
 a,s,sp,x,y,z
 ```
 
+In i8080 Mode, the following are reserved:
+
+```
+a,b,c,d,e,h,l,m,psw
+```
+
 In Z80 mode, the following are reserved:
 
 ```
@@ -3239,7 +3311,7 @@ In all modes, the following are reserved:
 
 ## Licensing and Legal
 
-6502.Net, (c) 2017-2020 informedcitizenry <informedcitizenry@gmail.com>.
+6502.Net, (c) 2017-2021 informedcitizenry <informedcitizenry@gmail.com>.
 
 CommandLineParser, (c) 2005 - 2015 Giacomo Stelluti Scala & Contributors
 
