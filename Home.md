@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.5.1
+Version 2.5.2
 
 ## Table of Contents
 
@@ -321,7 +321,7 @@ Labels and variables can also be declared as lists:
 HIGHSCORES  = [ 10000, 9000, 8000, 7000, 5000 ]
 
 initgame:
-			lxi l,curr_hs
+			lxi h,curr_hs
 			lxi b,HIGHSCORES[1]
 			mov m,c
 			inx h
