@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.5.2.1
+Version 2.6.1
 
 ## Table of Contents
 
@@ -73,10 +73,10 @@ Version 2.5.2.1
 ## Overview
 
 
-The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the Motorola 6800 and 6809, the MOS 6502 and its variants, the Intel 8080, and the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net Core 3.1. 
+The 6502.Net Macro Assembler is a cross-assembler targeting several CPUs from the 8-bit era of computing including the Motorola 6800 and 6809, the MOS 6502 and its variants, the Intel 8080, and the Zilog Z80. With the aim of cross-platform compatibility, it is targeted for .Net 5, but is compatible with .Net Core 3.1. 
 
 6502.Net is a multi-pass assembler that supports symbolic and macro assembly, as well as advanced features like conditional and iterative assembly. Invoke it from a command line with the assembly source and (optionally) the output filename in the parameters. For instance, a `dotnet 6502.Net.dll myprg.asm` command will output assembly listing in `myprgm.asm` to binary output. To specify output file name use the `-o <file>` or `--output=<file>` option, otherwise the default output filename will be `a.out`.
-You can specify as many source files as assembly input as needed. 
+You can specify as many source files for assembly input as needed. 
 
 ### General Features
 
@@ -357,23 +357,23 @@ Note that all list elements must be of the same type (either numeric or string),
 
 In addition to CPU mnemonics, data can also be assembled. Expressions evaluate internally as double-precision floating point numbers before they are cast to an integral value of desired size. If the value given in the expression exceeds the data size, this will cause an illegal quantity error. The following pseudo-ops are available:
 
-| Directive  | Size                      				|
+| Directive  | Size                      				                |
 | :--------- | :------------------------------------------------------- |
-| `.byte`    | One byte unsigned         				|
-| `.char`    | One byte signed           				|
-| `.sbyte`   | One byte signed           				|
-| `.addr`    | Two byte address          				|
-| `.sint`    | Two bytes signed          				|
-| `.word`    | Two bytes unsigned        				|
-| `.rta`     | Two byte return address   				|
-| `.lint`    | Three bytes signed        				|
-| `.long`    | Three bytes unsigned      				|
-| `.dint`    | Four bytes signed         				|
-| `.dword`   | Four bytes unsigned       				|
-| `.align`   | Zero or more bytes        				|
-| `.fill`    | One or more bytes        	 			|
+| `.byte`    | One byte unsigned         				                |
+| `.char`    | One byte signed           				                |
+| `.sbyte`   | One byte signed           				                |
+| `.addr`    | Two byte address          				                |
+| `.sint`    | Two bytes signed          				                |
+| `.word`    | Two bytes unsigned        				                |
+| `.rta`     | Two byte return address   				                |
+| `.lint`    | Three bytes signed        				                |
+| `.long`    | Three bytes unsigned      				                |
+| `.dint`    | Four bytes signed         				                |
+| `.dword`   | Four bytes unsigned       				                |
+| `.align`   | Zero or more bytes        				                |
+| `.fill`    | One or more bytes        	 			                |
 | `.cbmfltp` | Five byte packed (CBM/MS) binary representation of float	|
-| `.cbmflt`  | Six byte (CBM/MS) binary representation of float  	|
+| `.cbmflt`  | Six byte (CBM/MS) binary representation of float  	    |
 
 Data is assembled in the byte order appropriate to the target CPU. Each value can be a constant or expression:
 
@@ -813,7 +813,7 @@ Section start addresses can be retrieved in source with the `section()` function
 
 ### Banks
 
-In certain cases, since the Program Counter itself cannot go past the 64K boundary, it is necessary to change bank addressing using the `.bank` directive. This is particularly useful for 65816 long address instructions:
+For code with symbols that lie outside the 64KiB boundary, the `.bank` directive is an option, for example for C128 development and 65816 long address instructions:
 
 ```asm
             .cpu "65816"
@@ -825,8 +825,7 @@ In certain cases, since the Program Counter itself cannot go past the 64K bounda
 bank1_addr  jmp bank1_addr  // > 4c 00 10
 ```
 
-Note that if a symbol pointing to an address is in the same bank as the Program Counter, it will be treated like a "regular" address (zeropage, direct, extended, etc.), but also that relative branches are not allowed if the symbol is in a different bank from the Program Counter. Whenever the bank is changed, the Program Counter is reset, so it is wise never to switch back to a previously selected bank; the assembler is not aware of the Program Counter before the bank switch, and it will overwrite existing assembly output.
-
+Note that if a symbol pointing to an address is in the same bank as the Program Counter, it will be treated as an absolute address for mnemonics that support both long and absolute addressing. Also, as of version 2.6, changing the bank this way will not reset the Program Counter. This is a change in behavior from previous versions, but can be re-enabled by passing the `--reset-pc-on-bank` option in the command line.
 ## Macros and Custom Functions
 
 ### Macros
@@ -841,7 +840,7 @@ inc16       .macro  address
 +           .endmacro
 ```
 
-The macro is called `inc16` and takes a parameter called `address`. The code inside the macro references the parameter with a backslash `\` followed by the parameter name. The parameter is a textual substitution; whatever you pass will be expanded at the reference point. Note the anonymous forward symbol at the branch instruction will be local to the block, as would any symbols inside the macro definition when expanded. To invoke a macro simply reference the name with a `.` in front, like any pseudo-op or directive:
+The macro is called `inc16` and takes a parameter called `address`. The code inside the macro references the parameter with a backslash `\` followed by the parameter name. The parameter is a textual substitution; whatever you pass will be expanded at the reference point. To invoke a macro simply reference the name with a `.` in front, like any pseudo-op or directive:
 
 ```asm
 myvariable  .word ?
@@ -875,6 +874,32 @@ today       .macro
 
         // Expansion of .today "Tuesday"
             .string "Today is Tuesday"
+```
+
+Parameters can be referenced by number in this way:
+
+```asm
+today       .macro
+            .string "Today is @{1}"
+            .endmacro
+
+        // Expansion of .today "Tuesday"
+            .string "Today is Tuesday"
+```
+
+All symbols inside macro definitions are local in scope to the expansion. To make them available to outside code, declare a label before the invocation:
+
+```asm
+size	.macro w, h
+w		.byte \w
+h		.byte \h
+		.endmacro
+	
+player	.size 16,16
+
+		ldx player.w
+		ldy player.h
+		
 ```
 
 ### Functions
@@ -1198,7 +1223,7 @@ As [discussed earlier](#banks), 6502.Net allows you to select the current progra
 
 #### M65 Modes
 
-The MEGA65-based variant of the 65CE02 adds support for long and quad support through several new mnemonics: 
+The MEGA65-based variant of the 65CE02 adds long and quad support through several new mnemonics: 
 
 ```asm
 adcq
@@ -1247,7 +1272,7 @@ Even though the Z80 is binary compatible with the i8080, only one instruction se
 
 ### WDC 65816 and Motorola 6809 Direct Page
 
-Both the 65816 and the M6809 support direct page mode addressing, for pages other than zero page, which in turn can lead to more efficient code when addresses are referenced in that page. But the assembler cannot infer the current direct page, so it is necessary to tell it so by using the `.dp` directive.
+Both the 65816 and the M6809 support direct page mode addressing, for pages other than zero page, which in turn can lead to more efficient code when symbols are referenced whose addresses lie in that page. But the assembler cannot infer the current direct page, so it is necessary to tell it so by using the `.dp` directive.
 
 ```asm
             .cpu "m6809"
@@ -1619,7 +1644,7 @@ The directives below do not directly emit output but are responsible for other u
 <table>
 <tr><td><b>Name</b></td><td><code>.bank</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Sets the current bank for calculating symbols in long address mode instructions. By default the current bank is 0. Note that this instruction will affect the assembler's behavior even for non-65816 CPUs.
+<tr><td><b>Definition</b></td><td>Sets the current bank for calculating symbols in long address mode instructions. By default the current bank is 0. 
 </td></tr>
 <tr><td><b>Arguments</b></td><td><code>bank</code></td></tr>
 <tr><td><b>Example</b></td><td>
@@ -2900,12 +2925,13 @@ message     .cstring "HELLO, HIGH CODE!"
 </table>
 <table>
 <tr><td><b>Option</b></td><td><code>--help</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Alias</b></td><td><code>-?</code>,<code>-h</code></td></tr>
 <tr><td><b>Definition</b></td><td>Print all command-line options to console output.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
 6502.Net.exe --help
+6502.Net.exe -h
 </pre>
 </td></tr>
 </table>
@@ -2925,7 +2951,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Option</b></td><td><code>--ignore-colons</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Ignore colons as new line delimitters in semi-colon commons. For backwards compatibility with previous versions of 6502.Net where semi-colon line comments ignored colons.</td></tr>
-<tr><td><b>Parameter</b></td><td><code>None</code></td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>6502.Net.exe myasm.asm --ignore-colons</pre>
 </td></tr>
@@ -2951,6 +2977,28 @@ message     .cstring "HELLO, HIGH CODE!"
 <pre>
 6502.Net.exe myasm.asm -L listing.asm
 6502.Net.exe myasm.asm --list=listing.asm
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>-labels-addresses-only</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Dump only symbolic addresses to label listing.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm -l labels.asm --labels-addresses-only
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>-long-addressing</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Enable 24-bit (long) addressing. By default the assembler supports only a 16-bit address space. This option allows the output to wrap the Program Counter without raising an overflow error.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe mylargeprog.asm --long-addressing 
 </pre>
 </td></tr>
 </table>
@@ -3022,6 +3070,17 @@ message     .cstring "HELLO, HIGH CODE!"
 <pre>
 6502.Net.exe -r myasm.asm --cpu=65816
 6502.Net.exe --autosize-registers myasm.asm -cpu=65816
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>--reset-pc-on-bank</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Reset the Program Counter after each <code>.bank</code> directive.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe mybankedprog.asm --reset-pc-on-bank
 </pre>
 </td></tr>
 </table>
