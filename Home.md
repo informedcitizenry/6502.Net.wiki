@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.6.1
+Version 2.6.1.2
 
 ## Table of Contents
 
@@ -2780,6 +2780,7 @@ message     .cstring "HELLO, HIGH CODE!"
         <li><code>R65C02</code>      - Legal 6502, 65C02 and RC6502 instructions</li>
         <li><code>W65C02</code>      - Legal 6502, 65C02, RC6502 and W65C02 instructions</li>
         <li><code>65CE02</code>      - Legal 6502, 65C02, RC6502 and 65CE02 instructions</li>
+		<li><code>c64dtv2</code>	 - Legal 6502 and c64dtv2 instructions</li>
 		<li><code>45GS02</code>		 - All the 65CE02 instructions, plus two new opcodes: EOM and MAP</li>
 		<li><code>m65</code>		 - MEGA65 variant of the 45GS02 with support for long and quad modes</li>
 		<li><code>HuC6280</code>     - Legal 6502, 65C02, RC6502 and Hudson C6280 instructions</li>
