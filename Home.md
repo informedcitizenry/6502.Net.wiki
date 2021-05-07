@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.6.1.2
+Version 2.6.2.1
 
 ## Table of Contents
 
@@ -84,19 +84,19 @@ You can specify as many source files for assembly input as needed.
 
 As with other assemblers, source statements are typically in the format:
 
-```asm
+```
 label   mnemonic    operands
 ```
 
 Source text is assumed to be ASCII- or Unicode-compliant. Normally, assembly statements are terminated by a new line:
 
-```asm
+```
         ldx #$00
 ```
 
 However, a statement can span multiple lines if they comprise a single expression:
 
-```asm
+```
         .byte 1,2,3,4,5,
               6,7,8,9,10,
               11
@@ -107,7 +107,7 @@ However, a statement can span multiple lines if they comprise a single expressio
 
 Multiple statements per line are separated by a colon (`:`) character:
 
-```asm
+```
         lda MESSAGE,x:jsr CHROUT:inx
 ```
 
@@ -121,7 +121,7 @@ C/C++ style comments are recognized. Use `/* */` for block comments and `//` for
 
 Numeric constants can be expressed as decimal, real, hexadecimal, octal and binary, using the following notation schemes:
 
-```asm
+```
              65490 = 65490
            1.03E+5 = 103000
            0177722 = 65490
@@ -134,7 +134,7 @@ Numeric constants can be expressed as decimal, real, hexadecimal, octal and bina
 
 Negative numbers are assembled according to two's complement rules, with the highest bits set. Binary strings can alternatively be expressed as `.` for `0` and `#` for `1`, which is handy for laying out pixel data:
 
-```asm
+```
 number1     .byte %...###..
             .byte %..####..
             .byte %.#####..
@@ -149,7 +149,7 @@ Digits can be separated by underscores to make numeric constants more readable.
 
 Character literals are enclosed in single quotes, while string literals are enclosed in double quotes:
 
-```asm
+```
 message     .string "HELLO", ' ', "WORLD"
 ```
 
@@ -159,7 +159,7 @@ message     .string "HELLO", ' ', "WORLD"
 
 Nearly every line of code can begin with a label, a named part of the program. Labels can also be assigned values to be used as constants.
 
-```asm
+```
             black   =   0
 
             lda #black      // load black into acc.
@@ -170,7 +170,7 @@ setborder:  sta $d020       // poke border color with acc.
 
 In general, once labels are defined they cannot be re-defined or have their values re-assigned in other parts of code. But there are some exceptions. One is to make a label a "cheap local" by appending an underscore at the beginning:
 
-```asm
+```
 routine1    lda message,x
             beq _done
             jsr $ffd2
@@ -190,7 +190,7 @@ In the routine above, there are two labels called `_done` but the assembler will
 
 Additionally, all symbols can be scoped. There are two ways to accomplish this. The first is to include them between the `.block` and `.endblock` directives:
 
-```asm
+```
             ...
 endloop     lda #$ff
             rts
@@ -205,7 +205,7 @@ endloop     lda #0
 
 All symbols inside blocks not preceded by a label are only visible within that block:
 
-```asm
+```
             .block
             jsr increment
             ...
@@ -220,7 +220,7 @@ done        rts
 
 Labels inside a named scope block can be referenced with dot notation from other places outside of the scope:
 
-```asm
+```
 kernal      .block
 
 chrin       = $ffcf
@@ -234,7 +234,7 @@ chrout      = $ffd2
 
 Once assembly reaches the end of the block, no new symbols can be added subsequently to that scope. An alternative way to create a scope with the flexibility of adding other symbols to it is to create a namespace:
 
-```asm
+```
 			// in file "/libs/mylib.s"
 			.namespace	mylib
 printstr	.equ	$8000
@@ -259,7 +259,7 @@ scanforsp	.equ 	$1000
 
 A label can be marked as global in scope regardless of which scope it is declared in:
 
-```asm
+```
 someblock   .block
 
             // stuff
@@ -273,7 +273,7 @@ MYCONSTANT  .global 42
 
 Back and forward references allow one to do away with the need to think of unique label names altogether. Forward references are declared with a `+`, while back reference labels are declared using a `-`. They are forward or backward to the current assembly line and are referenced in the operand with one or more `+` or `-` symbols:
 
-```asm
+```
 printmessage
             ldx #0
 -           lda msg_ptr,x
@@ -288,7 +288,7 @@ printmessage
 
 As you can see that, while convenient, back and forward references hinder readability if used too liberally. They are best for small branch jumps, though can be used in expressions:
 
-```asm
+```
 -           .byte $01, $02, $03
             lda -,x
 ```
@@ -297,7 +297,7 @@ As you can see that, while convenient, back and forward references hinder readab
 
 Variables are named symbols like labels, but whose values can be changed as often as required. A variable is declared with the `.let` directive, followed by an assignment expression. Variables and labels cannot share the same symbol name within the same scope.
 
-```asm
+```
             .let myvar = 34
             lda #myvar
             .let myvar = myvar + 1
@@ -306,7 +306,7 @@ Variables are named symbols like labels, but whose values can be changed as ofte
 
 Unlike labels, variables cannot be referenced in other expressions before they are declared, since variables are not preserved between passes.
 
-```asm
+```
             .let i = j
             .let j = 3
 ```
@@ -317,7 +317,7 @@ In the above example, the assembler would error assuming `x` has never been decl
 
 Labels and variables can also be declared as lists:
 
-```asm
+```
 HIGHSCORES  = [ 10000, 9000, 8000, 7000, 5000 ]
 
 initgame:
@@ -330,7 +330,7 @@ initgame:
 
 List variable elements can be updated accordingly using subscript notation:
 
-```asm
+```
             .let SCORES[0] = $0000
 ```
 
@@ -338,7 +338,7 @@ List variable elements can be updated accordingly using subscript notation:
 
 Labels and variables can be assigned both numeric values as well as string literals:
 
-```asm
+```
 WARNING     =   "DO NOT POKE THE LION!"
 
             .string WARNING
@@ -346,7 +346,7 @@ WARNING     =   "DO NOT POKE THE LION!"
 
 Note that all list elements must be of the same type (either numeric or string), and no element within a list can be re-assigned a different type later.
 
-```asm
+```
     .let myarray = ["1","2","3","4"]
 	.let myarray[2] = 2 // this will cause an error
 ```
@@ -377,14 +377,14 @@ In addition to CPU mnemonics, data can also be assembled. Expressions evaluate i
 
 Data is assembled in the byte order appropriate to the target CPU. Each value can be a constant or expression:
 
-```asm
+```
 sprite      .byte %......##,%########,%##......
 jump        .word sub1, sub2, sub3, sub4
 ```
 
 The `.addr` and `.rta` directives are the same as `.word`, but `.rta` is the expression minus one. This is useful for doing an "rts jump" in 65xx-based code:
 
-```asm
+```
             lda jump+1  // high byte ($07)
             pha
             lda jump    // low byte ($ff)
@@ -395,7 +395,7 @@ jump        .rta $0800  // = $07ff
 
 For `.fill` and `.align`, the assembler accepts either one or two arguments. The first is the quantity, while the second is the value. If the second is not given then it is assumed to be uninitialized data (see below). For `.fill`, quantity is number of bytes, for `.align` it is the number of bytes by which the program counter can be divided with no remainder:
 
-```asm
+```
 unused      .fill 256,0 // Assemble 256 bytes with the value 0
 
 atpage      .align 256  // The program counter is guaranteed to be at a page boundary
@@ -405,14 +405,14 @@ atpage      .align 256  // The program counter is guaranteed to be at a page bou
 
 Sometimes it is desirable to direct the assembler to make a label reference an address, but without assembling bytes at that address. For instance, variables used by the program. Use the `?` keyword in place of an expression:
 
-```asm
+```
 highscore   .dword ?    // set the symbol highscore to the program counter,
                         // but do not output any bytes
 ```
 
 Note that if uninitialized data is defined, but thereafter initialized data is defined, the output will fill bytes to the program counter from the occurrence of the uninitialized symbol:
 
-```asm
+```
 highscore   .dword ?    // uninitialized highscore variables
             lda #0      // The output is now 6 bytes in size
 ```
@@ -435,14 +435,14 @@ Since `.pstring` strings use a single byte to denote size, no string can be grea
 
 With `.bstring` and `.hstring`, you can insert long strings of binary or hexadecimal values, represented by string literals.
 
-```asm
+```
 	.bstring "0110101111010100110"
 	.hstring "FD306E718905B24CC116"
 ```
 
 These two statements are essentially the same as
 
-```asm
+```
 	.byte $6b,$d4,$06 
 	.byte $fd,$30,$6e,$71,$89,$05,$b2,$4c,$c1,$16
 ```
@@ -451,7 +451,7 @@ These two statements are essentially the same as
 
 The string function `format()` allows you to convert non-string data to string data using a .Net format string:
 
-```asm
+```
 stdout      = $ffd2
 stdstring   .string format("The stdout routine is at ${0:X4}", stdout)
             /* will assemble to:
@@ -460,7 +460,7 @@ stdstring   .string format("The stdout routine is at ${0:X4}", stdout)
 
 Many traditional assemblers allow programmers to use their character and value string pseudo-ops interchangeably, e.g. `.byte "HELLO"` and `.asc "HELLO"`. Note that 6502.Net treats character strings differently for `.byte` and similar directives. For these pseudo-ops string characters are packed into single values, and the pseudo-op length is still enforced:
 
-```asm
+```
             .byte "H"       // okay
             .dword "HELP"   // also okay, .dword can accomodate 4 ASCII bytes
             .byte 'H','I'   // still ok--two different literals
@@ -484,7 +484,7 @@ The default encoding is `none`. It is worth noting that, for the Commodore-speci
 
 Text encodings are modified using the `.map` and `.unmap` directives. After selecting an encoding, you can map a Unicode character to a custom output code as follows:
 
-```asm
+```
             /* select encoding */
             .encoding "myencoding"
 
@@ -503,7 +503,7 @@ Text encodings are modified using the `.map` and `.unmap` directives. After sele
 
 The output for each text element can be one to four bytes. Entire character sets can also be mapped, with the re-mapped code treated as the first in the output range. The start and endpoints in the character set to be re-mapped can either be expressed as a two-character string literal or as expressions.
 
-```asm
+```
             // output lower-case chars as uppercase
             .map "az", "A"
 
@@ -519,7 +519,7 @@ The output for each text element can be one to four bytes. Entire character sets
 
 **Caution:** Operand expressions containing a character literal mapped to a custom code will evaluate the character literal accordingly. This may produce unexpected results:
 
-```asm
+```
             .map 'A', 'a'
 
             .map 'a', 'A' // this is now the same as .map 'a', 'a'
@@ -552,7 +552,7 @@ Here are a few recognized escape sequences:
 
 Other files can be included in final assembly, either as 6502.Net-compatible source or as raw binary. Source files are included using the `.include` and `.binclude` directives. This is useful for libraries or other organized source you would not want to include in your main source file. The operand is the file name (and path) enclosed in quotes. `.include` simply inserts the source at the directive.
 
-```asm
+```
             // inside "../lib/library.s"
 
             .macro  inc16 mem
@@ -565,7 +565,7 @@ Other files can be included in final assembly, either as 6502.Net-compatible sou
 
 This file called `"library.s"` inside the path `../lib` contains a macro definition called `inc16` (See the [section below](#macros) for more information about macros).
 
-```asm
+```
             .include "../lib/library.s"
 
             .inc16 $033c    // 16-bit increment value at $033c and $033d
@@ -573,7 +573,7 @@ This file called `"library.s"` inside the path `../lib` contains a macro definit
 
 If the included library file also contained its own symbols, caution would be required to ensure no symbol clashes. An alternative to `.include` is `.binclude`, which resolves this problem by enclosing the included source in its own scoped block.
 
-```asm
+```
 lib         .binclude "../lib/library.s" /* all symbols in "library.s"
                                             are in the "lib" scope */
 
@@ -584,7 +584,7 @@ If no label is prefixed to the `.binclude` directive then the block is anonymous
 
 External files containing raw binary that will be needed to be included in your final output, such as `.sid` files or sprite data, can be assembled using the `.binary` directive.
 
-```asm
+```
             * = $1000
 
             .binary "../rsrc/sprites.raw"
@@ -597,7 +597,7 @@ External files containing raw binary that will be needed to be included in your 
 
 You can also control how the binary will be included by specifying the offset (number of bytes from the start) and size to include.
 
-```asm
+```
             * = $1000
 
             .binary "../rsrc/music.sid", $7e    // skip first 126 bytes
@@ -635,7 +635,7 @@ All non-string operands are treated as math or conditional expressions.The order
 | &&            | Logical AND                    |
 | &#124;&#124;  | Logical OR                     |
 
-```asm
+```
             .addr   HIGHSCORE + 3 * 2 // the third address from HIGHSCORE
             .byte   * > $f000         // if program counter > $f000, assemble as 1
                                       // else 0
@@ -655,7 +655,7 @@ All non-string operands are treated as math or conditional expressions.The order
 | ^             | Extract Bank (third) byte              |
 | !             | Logical NOT                            |
 
-```asm
+```
             lda #>routine-1     // routine MSB
             pha
             lda #<routine-1     // routine LSB
@@ -670,7 +670,7 @@ routine     lda &long_address   // load the absolute value of long_address
 
 Several built-in math functions that can also be called as part of the expressions.
 
-```asm
+```
             lda #sqrt(25)
 ```
 
@@ -680,14 +680,14 @@ See the [section below](#built-in-functions) on functions for a full list of ava
 
 The math constants π and _e_ are defined as `MATH_PI` and `MATH_E`, respectively, and can be referenced in expressions as follows:
 
-```asm
+```
             .byte sin(MATH_PI/3) * 10  // > 08
             .byte pow(MATH_E,2)        // > 07
 ```
 
 The logical constants `true` and `false` are available to conditional expressions:
 
-```asm
+```
             .if (i > 3 == false)
                 .goto end
             .endif
@@ -701,14 +701,14 @@ Note that no labels or variables can share these names as they are considered re
 
 By default, programs start at address 0. As assembly continues, the program counter advances automatically, but you can change this by setting the program counter before the first assembled byte. 6502.Net uses the `*` symbol for the program counter, the current address at which the instruction is evaluated. It can be assigned, and the assignment can be either a constant or expression:
 
-```asm
+```
             * = ZP + 1000       // program counter now 1000 bytes offset from
                                 // the value of the constant ZP
 ```
 
 Keep in mind that manually moving the program counter forward like this after assembly has started will create a gap that will be filled if any bytes are added to the assembly from that point forward. For instance, consider:
 
-```asm
+```
             * = $1000
             ld a,0
             call $1234
@@ -723,7 +723,7 @@ This will output 4101 bytes, with 4095 zeros between the two sets of instruction
 
 To move the program counter forward for the purposes having the symbols use an address space that code will be relocated to later, use the `.relocate` directive:
 
-```asm
+```
             * = $0200
             newlocation = $a000
 
@@ -750,7 +750,7 @@ relocatedsub    lda #0
 
 To reset the program counter back to its regular position use the `.endrelocate` directive:
 
-```asm
+```
             jsr relocatedsub
             ...
             jmp finish
@@ -768,7 +768,7 @@ Bytes are assembled sequentially, but the addresses within the `.relocate` and `
 
 To help organize your code you can also break it up into sections, named memory segments with defined start and end addresses. Sections are first defined before any assembly occurs with the `.dsection` directive, and then are invoked in the main source with the `.section` directive.
 
-```asm
+```
 		.dsection "zp",     $02, $100
 		.dsection "bss",  $2000,$8000
 		.dsection "data", $8000,$a000
@@ -798,7 +798,7 @@ message	.cstring "SOME MESSAGE"
 
 Note that in the example above, even though the "bss" section precedes the "text" section in memory, the latter will assemble first. The assembler keeps track internally where in memory sections begin and end. The Program Counter can be assigned within a section, but any assembly or re-assignment to the Program Counter that causes it to cross the section boundary (unless by using the `.relocate` directive)  will cause an error.
 
-```asm
+```
 		.dsection "engine", $1000, $3000
 		.section "engine"
 		
@@ -815,7 +815,7 @@ Section start addresses can be retrieved in source with the `section()` function
 
 For code with symbols that lie outside the 64KiB boundary, the `.bank` directive is an option, for example for C128 development and 65816 long address instructions:
 
-```asm
+```
             .cpu "65816"
             mvn here,there
             jsl bank1_addr  // > 22 00 10 01
@@ -832,7 +832,7 @@ Note that if a symbol pointing to an address is in the same bank as the Program 
 
 One of the more powerful features of the 6502.Net cross assembler is the ability to re-use code segments in multiple places in your source. Macros are text substitutions that are defined once, then expanded wherever invoked. Macros can accept parameters, so that the final outputted code can be easily modified for different contexts. For instance, one of the more common operations in 6502 assembly is to do a 16-bit increment. You could use a macro for this purpose like this:
 
-```asm
+```
 inc16       .macro  address
             inc \address
             bne +
@@ -842,7 +842,7 @@ inc16       .macro  address
 
 The macro is called `inc16` and takes a parameter called `address`. The code inside the macro references the parameter with a backslash `\` followed by the parameter name. The parameter is a textual substitution; whatever you pass will be expanded at the reference point. To invoke a macro simply reference the name with a `.` in front, like any pseudo-op or directive:
 
-```asm
+```
 myvariable  .word ?
 
             .inc16 myvariable
@@ -850,7 +850,7 @@ myvariable  .word ?
 
 Once assembly on source happens, the line above expands to:
 
-```asm
+```
             inc myvariable
             bne +
             inc myvariable+1
@@ -859,7 +859,7 @@ Once assembly on source happens, the line above expands to:
 
 Parameter insertions also work in string literals, but the parameter formatting is more like a .Net string format with a `@` symbol in front:
 
-```asm
+```
 hello       .macro name
             .string "Hello, @{name}."
             .endmacro
@@ -867,7 +867,7 @@ hello       .macro name
 
 Parameters can be referenced by number in this way:
 
-```asm
+```
 today       .macro
             .string "Today is @{1}"
             .endmacro
@@ -878,7 +878,7 @@ today       .macro
 
 Parameters can be referenced by number in this way:
 
-```asm
+```
 today       .macro
             .string "Today is @{1}"
             .endmacro
@@ -889,7 +889,7 @@ today       .macro
 
 All symbols inside macro definitions are local in scope to the expansion. To make them available to outside code, declare a label before the invocation:
 
-```asm
+```
 size	.macro w, h
 w		.byte \w
 h		.byte \h
@@ -906,7 +906,7 @@ player	.size 16,16
 
 Custom functions are similar to macros in that they are composed of several lines and accept parameters:
 
-```asm
+```
 area        .function r=1
                 .errorif r < 0, "Radius cannot be negative."
             .return MATH_PI * pow(r,2)
@@ -915,13 +915,13 @@ area        .function r=1
 
 Since the above function returns a value, it can be used as part of any math expression, just like any other function:
 
-```asm
+```
             .word area(51)+5
 ```
 
 Functions can even be invoked stand-alone with the `.invoke` directive:
 
-```asm
+```
             .invoke myfunnyfunction()
 ```
 
@@ -941,7 +941,7 @@ Assembly can be stopped on the current pass with the `.end` directive. But be ca
 
 The `.goto` directive will set the assembler to the labeled line specified in the operand:
 
-```asm
+```
             .goto code_end
             ... // stuff that won't be assembled
 code_end    rts
@@ -955,7 +955,7 @@ Note that labels inside other blocks (such as scoped blocks) are not recognized 
 
 Conditional assembly is available using the `.if` and related directive.  Conditions can be nested. `.ifdef` and `.ifndef` variants are evaluated on first pass only, with their evaluations preserved in subsequent passes.
 
-```asm
+```
             ld a,$42
             .ifdef SPECCY   // is the SPECCY symbol defined?
                 call $10a8
@@ -966,7 +966,7 @@ Conditional assembly is available using the `.if` and related directive.  Condit
 
 **NOTE**: A recent update has changed the behavior of symbols defined within conditional blocks, such that any scope, label or variable defined within a conditional block is visible outside the block. This allows for such construction as:
 
-```asm
+```
 	.ifdef DEBUG_MODE
 log    = 3
 	.endif
@@ -981,7 +981,7 @@ To conform to prior behavior where symbols are not available outside the conditi
 
 Switch blocks can also be used for more compact conditional branching:
 
-```asm
+```
             .switch CPU_NAME
                 .case "65816"
                     brl long
@@ -998,7 +998,7 @@ Switch blocks can also be used for more compact conditional branching:
 
 Multiple cases can also fall through to the same branch:
 
-```asm
+```
             .switch *
                 .case $100
                 .case $200
@@ -1017,7 +1017,7 @@ Multiple cases can also fall through to the same branch:
 
 On occasions where certain instructions will be repeatedly assembled, it is convenient to repeat their output in a loop. For instance, if you want to pad a series of `nop` instructions. The `.repeat` directive does just that.
 
-```asm
+```
             // will assemble $ea ten times
             .repeat 10
             nop
@@ -1026,7 +1026,7 @@ On occasions where certain instructions will be repeatedly assembled, it is conv
 
 These repetitions can also be nested, as shown below.
 
-```asm
+```
             // print each letter of the alphabet 3 times
             * = $c000
 
@@ -1049,7 +1049,7 @@ These repetitions can also be nested, as shown below.
 
 Repetitions can also be handled in while and for/next loops, where source can be emitted repeatedly until a condition is met.  iteration variable can optionally be initialized, with the advantage is the variable itself can be referenced inside the loop.
 
-```asm
+```
             lda #0
             .for i = $0400, i < $0800, i = i + 1
                 sta i
@@ -1058,7 +1058,7 @@ Repetitions can also be handled in while and for/next loops, where source can be
 
 Neither the initialization nor conditional parameters are required, but the iteration is.
 
-```asm
+```
             .let c = 3;
             .let n = 1;
             .for , n < 10 , n = n + 1
@@ -1077,7 +1077,7 @@ Neither the initialization nor conditional parameters are required, but the iter
 
 If required, loops can be broken out of using the `.break` directive, or continue to the next iteration using the `.continue` directive:
 
-```asm
+```
             * = $900
             .for i = 0, i < 512, i = i + 1
                 .if * >= $1000
@@ -1093,7 +1093,7 @@ If required, loops can be broken out of using the `.break` directive, or continu
 
 You can also enumerate through each element in a list with `.foreach`:
 
-```asm
+```
             .let mylist = [2,4,6]
             .foreach val, mylist
             	.echo val
@@ -1111,7 +1111,7 @@ You can also enumerate through each element in a list with `.foreach`:
 
 Similarly, `.while` loops continue until a condition is met:
 
-```asm
+```
             .while * < $100
                 .byte 2
             .endwhile
@@ -1123,7 +1123,7 @@ Similarly, `.while` loops continue until a condition is met:
 
 By default, 6502.Net "thinks" like a 6502 assembler, compiling only the published 56 mnemonics and 151 instructions of that microprocessor. But 6502.Net can also compile other 65xx-based instructions, as well as Motorola M6800/6809, and Zilog Z80. The `.cpu` directive tells the assembler the type of source and instruction set it is to assemble.
 
-```asm
+```
             .cpu "6502i"    // enable illegal instructions
 
             ldx #0
@@ -1136,7 +1136,7 @@ The `.cpu` directive recognizes several options, the same as those available in 
 
 Because the 65xx architecture uses differing addressing modes for the same mnemonics, by default 6502.Net selects the appropriate instruction based on the minimum required size to express the operand. For instance `lda 42` can either be interpreted to be zero-page or absolute addressing, but 6502.Net will choose zero-page. Similarly, for the 65C816 `lda $c000` could either be an absolute or long address, but 6502.Net will again choose the shorter (and faster!) instruction to assemble. You can, however, force the assembler to choose the larger mode explicitly by pre-fixing the operand with the bit-size enclosed in square brackets.
 
-```asm
+```
             * = $c000
             // zero-page loadA
             lda 42          // > .c000 a5 2a
@@ -1156,7 +1156,7 @@ Because the 65xx architecture uses differing addressing modes for the same mnemo
 
 For convenience, long branch instructions are available to the programmer, where the distance is calculated to the offset relative to the current instruction before assembly, and if necessary an absolute jump is inserted. The pseudo-ops for these long branches are `jcc`, `jcs`, `jeq`, `jmi`, `jne`, `jpl`, `jvc`, and `jvs`:
 
-```asm
+```
             * = $c000
             lda ($19),y
             jne $c100
@@ -1176,7 +1176,7 @@ Naturally, these instructions break compatibility with nearly all other assemble
 
 Immediate mode on the 65816 can emit different output based on the `p` register status. Eight-bit modes for registers are default, but 6502.Net can either infer the size when assembling `rep` and `sep` operations, or explicitly be told which size to use for which register in order to assemble the correct number of bytes for immediate mode operations. For automatically attempting to infer the register size, you can pass the command-line option `--autosize-registers` or include the `.auto` directive in your source:
 
-```asm
+```
             lda #$c0
             .auto
             rep #%0010_0000
@@ -1185,7 +1185,7 @@ Immediate mode on the 65816 can emit different output based on the `p` register 
 
 The `.manual` directive turns this behavior off:
 
-```asm
+```
             .auto
             rep #%0010_0000
             lda #$c000
@@ -1196,7 +1196,7 @@ The `.manual` directive turns this behavior off:
 
 If you want to manually set register sizes, use the `.m8` for 8-bit accumulator and `.m16` for 16-bit accumulator; `.x8` for 8-bit index registers and `.x16` for 16-bit index registers.
 
-```asm
+```
             rep #%00110000
 
             .m16
@@ -1210,7 +1210,7 @@ If you want to manually set register sizes, use the `.m8` for 8-bit accumulator 
 
 You can also set all registers to the same size with `.mx8` and `.mx16` respectively.
 
-```asm
+```
             sep #%00110000
 
             .mx8
@@ -1225,7 +1225,7 @@ As [discussed earlier](#banks), 6502.Net allows you to select the current progra
 
 The MEGA65-based variant of the 65CE02 adds long and quad support through several new mnemonics: 
 
-```asm
+```
 adcq
 aslq
 andq
@@ -1246,7 +1246,7 @@ stq
 
 The conventions used to distinguish between base 6502/65CE02 mode and long/quad mode variants follows that of the [ACME cross assembler](https://sourceforge.net/projects/acme-crossass/):
 
-```asm
+```
 	lda ($93),y // base 6502 indirect-indexed mode, assembles to: b1 93
 	lda [$93],z // long mode, assembles to: ea b2 93
 	ldq ($93),y // quad mode with new mnemonic, assembles to: 42 42 b1 93
@@ -1265,7 +1265,7 @@ All of the Z80 instructions that are implied to work on the accumulator, such as
 
 Even though the Z80 is binary compatible with the i8080, only one instruction set can be used at a time. The `.cpu` directive is required to switch dialects, and a construction like the following would not be allowed:
 
-```asm
+```
 		ldax d
 		ld (hl),a // error!
 ``` 
@@ -1274,7 +1274,7 @@ Even though the Z80 is binary compatible with the i8080, only one instruction se
 
 Both the 65816 and the M6809 support direct page mode addressing, for pages other than zero page, which in turn can lead to more efficient code when symbols are referenced whose addresses lie in that page. But the assembler cannot infer the current direct page, so it is necessary to tell it so by using the `.dp` directive.
 
-```asm
+```
             .cpu "m6809"
             lda #$42
             tfr a,dp
@@ -1284,7 +1284,7 @@ Both the 65816 and the M6809 support direct page mode addressing, for pages othe
 
 For the M6809, the pseudo-op `.tfradp` is a short-hand way to achieve the above code:
 
-```asm
+```
             .cpu "m6809"
             .tfradp $42
             lda $4231	; > 96 31
@@ -2716,6 +2716,12 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Example</b></td><td><code>.byte sinh(0.0)        // > f2</code></td></tr>
 </table>
 <table>
+<tr><td><b>Name</b></td><td><code>sizeof</code></td></tr>
+<tr><td><b>Definition</b></td><td>The size, in bytes, of the expression.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
+<tr><td><b>Example</b></td><td><code>.byte sizeof(65490)    // > 02</code></td></tr>
+</table>
+<table>
 <tr><td><b>Name</b></td><td><code>sqrt</code></td></tr>
 <tr><td><b>Definition</b></td><td>The square root of the expression.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>value</code></td></tr>
@@ -2886,8 +2892,8 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--format</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Option</b></td><td>-f</td></tr>
+<tr><td><b>Alias</b></td><td><code>--format</code></td></tr>
 <tr><td><b>Definition</b></td><td>Specify the format of the binary output. Different options are available depending on the CPU being targeted, while some are available to either. The default is <code>cbm</code> for 6502 and flat for M680x and Z80 CPUs. The options:
     <ul>
         <li>65xx
@@ -2921,7 +2927,10 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 <tr><td><b>Parameter</b></td><td><code>format</code></td></tr>
 <tr><td><b>Example</b></td><td>
-<pre>6502.Net.exe myasm.asm -b --format=flat flat.bin</pre>
+<pre>
+6502.Net.exe myasm.asm -f d64 -o mydisk.d64
+6502.Net.exe myasm.asm --format=flat -o flat.bin
+</pre>
 </td></tr>
 </table>
 <table>
@@ -3258,7 +3267,7 @@ When setting the `.cpu` directive to `"6502i"`, the various unpublished and so-c
 <tr><td>ISB</td><td>Zero-Page Indexed X   </td><td>F7</td></tr>
 <tr><td>ISB</td><td>Absolute Indexed Y    </td><td>FB</td></tr>
 <tr><td>ISB</td><td>Absolute Indexed X    </td><td>FF</td></tr>
-<tr><td>JAM*</td><td>Implied               </td><td>02</td></tr>
+<tr><td>JAM*</td><td>Implied              </td><td>02</td></tr>
 <tr><td>LAS</td><td>Absolute Indexed Y    </td><td>BB</td></tr>
 <tr><td>LAX</td><td>Indexed Indirect      </td><td>A3</td></tr>
 <tr><td>LAX</td><td>Zero-Page             </td><td>A7</td></tr>
@@ -3306,7 +3315,7 @@ When setting the `.cpu` directive to `"6502i"`, the various unpublished and so-c
 <tr><td>SRE</td><td>Zero-Page Indexed X   </td><td>57</td></tr>
 <tr><td>SRE</td><td>Absolute Indexed Y    </td><td>5B</td></tr>
 <tr><td>SRE</td><td>Absolute Indexed X    </td><td>5F</td></tr>
-<tr><td>STP*</td><td>Implied</td><td>12</td></tr>
+<tr><td>STP*</td><td>Implied			  </td><td>12</td></tr>
 <tr><td>TAS</td><td>Absolute Indexed Y    </td><td>9B</td></tr>
 <tr><td>TOP</td><td>Immediate/Absolute    </td><td>0C</td></tr>
 <tr><td>TOP</td><td>Absolute Indexed X    </td><td>1C</td></tr>
