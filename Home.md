@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.6.2.1
+Version 2.6.2.2
 
 ## Table of Contents
 
@@ -3386,4 +3386,4 @@ CommandLineParser, (c) 2005 - 2015 Giacomo Stelluti Scala & Contributors
 
 Newtonsoft.Json, (c) 2007 James Newton-King
 
-See LICENSE and LICENSE-3RD-PARTY for full license information. 
+See LICENSE and LICENSE-3RD-PARTY for full license information.
