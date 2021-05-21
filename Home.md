@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.6.2.2
+Version 2.6.3.1
 
 ## Table of Contents
 
@@ -311,7 +311,7 @@ Unlike labels, variables cannot be referenced in other expressions before they a
             .let j = 3
 ```
 
-In the above example, the assembler would error assuming `x` has never been declared before.
+In the above example, the assembler would error assuming `j` has never been declared before.
 
 #### Lists
 
@@ -1169,6 +1169,8 @@ For convenience, long branch instructions are available to the programmer, where
             .c007  a2 00	  ldx #$00
             */
 ```
+
+There is one additional pseudo branch available for 6502 mode when the option `--enable-branch-always` is set from the CLI. This has the effect of interpreting the `bra` instruction as `bvc` instead. In most cases this is effectively a branch always instruction, and is offered as a convenience.
 
 Naturally, these instructions break compatibility with nearly all other assemblers.
 
@@ -2763,6 +2765,18 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>-b</code></td></tr>
+<tr><td><b>Alias</b></td><td><code>--enable-branch-always</code></td></tr>
+<tr><td><b>Definition</b></td><td>Enables the branch-always pseudo-mnemonic <code>bra</code> for 6502 mode, which is interpreted as an alternative to <code>bvc</code>, but for technical reasons the effect is a branch always one for most cases.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe myasm.asm -b
+6502.Net.exe myasm.asm --enable-branch-always
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>-C</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>--case-sensitive</code></td></tr>
 <tr><td><b>Definition</b></td><td>Set the assembly mode to case-sensitive. All tokens, including assembly mnemonics, directives, and symbols, are treated as case-sensitive. By default, 6502.Net is not case-sensitive.</td></tr>
@@ -3386,4 +3400,4 @@ CommandLineParser, (c) 2005 - 2015 Giacomo Stelluti Scala & Contributors
 
 Newtonsoft.Json, (c) 2007 James Newton-King
 
-See LICENSE and LICENSE-3RD-PARTY for full license information.
+See LICENSE and LICENSE-3RD-PARTY for full license information. 
