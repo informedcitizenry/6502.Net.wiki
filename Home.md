@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.6.3.4
+Version 2.7
 
 ## Table of Contents
 
@@ -984,14 +984,14 @@ Switch blocks can also be used for more compact conditional branching:
 ```
             .switch CPU_NAME
                 .case "65816"
-                    brl long
+                    brl long_address
                     .break
                 .case "65CE02"
-                    bcs long
+                    bcs long_address
                     .break
                 .default
                     bcc next
-                    jmp long
+                    jmp long_address
                     .break
             .endswitch
 ```
@@ -2765,6 +2765,19 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
+<tr><td><b>Option</b></td><td><code>--allow-overflow</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Allow value overflow for Pseudo-Op assembly (e.g., <code>.byte</code> and <code>.word</code>).</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+	// in "myasm.asm"
+	.byte -23
+	// $ dotnet 6502.Net.dll myasm.asm --allow-overflow # will not error
+</pre>
+</td></tr>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>-b</code></td></tr>
 <tr><td><b>Alias</b></td><td><code>--enable-branch-always</code></td></tr>
 <tr><td><b>Definition</b></td><td>Enables the branch-always pseudo-mnemonic <code>bra</code> for 6502 mode, which is interpreted as an alternative to <code>bvc</code>, but for technical reasons the effect is a branch always one for most cases.</td></tr>
@@ -3166,27 +3179,39 @@ message     .cstring "HELLO, HIGH CODE!"
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--werror</code></td></tr>
+<tr><td><b>Option</b></td><td><code>--Wcase-mismatch</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Warn on symbol case mismatch.</td></tr>
+<tr><td><b>Parameter</b></td><td>None</td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+6502.Net.exe --Wcase-mismatch myasm.asm
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Option</b></td><td><code>--Werror</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Treat all warnings as errors.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe --werror myasm.asm
+6502.Net.exe --Werror myasm.asm
 </pre>
 </td></tr>
 </table>
 <table>
-<tr><td><b>Option</b></td><td><code>--wleft</code></td></tr>
+<tr><td><b>Option</b></td><td><code>--Wleft</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Issue warnings about whitespaces before labels.</td></tr>
 <tr><td><b>Parameter</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-6502.Net.exe --wnoleft myasm.asm
+6502.Net.exe --Wleft myasm.asm
 </pre>
 </td></tr>
-</table><table>
+</table>
+<table>
 <tr><td><b>Option</b></td><td><code>--Wno-unused-sections</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Suppress warnings about unused sections.</td></tr>
