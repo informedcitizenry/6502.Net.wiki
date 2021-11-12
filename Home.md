@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.7.0.1
+Version 2.8.0.1
 
 ## Table of Contents
 
@@ -17,6 +17,7 @@ Version 2.7.0.1
   - [Variables](#variables)
   - [Lists](#lists)
   - [Value types](#value-types)
+  - [Enumerations](#enumerations)
 - [Non-code (data) assembly](#non-code-%28data%29-assembly)
   - [Binary data](#binary-data)
   - [Uninitialized data](#uninitialized-data)
@@ -49,6 +50,7 @@ Version 2.7.0.1
     - [Simple Repetitions](#simple-repetitions)
     - [For/Next and Foreach/Next](#fornext-and-foreachnext)
     - [While](#while)
+	- [Do/Whiletrue](#do-whiletrue)
 - [CPU-Specific Assembly](#cpu-specific-assembly)
   - [The .cpu Directive](#setting-the-cpu-in-source)
   - [Addressing Mode Sizes](#addressing-mode-sizes)
@@ -108,7 +110,7 @@ However, a statement can span multiple lines if they comprise a single expressio
 Multiple statements per line are separated by a colon (`:`) character:
 
 ```
-        lda MESSAGE,x:jsr CHROUT:inx
+-       lda MESSAGE,x:jsr CHROUT:inx:bne -:rts // yes, ONE line of code for a full string print statement in assembly!
 ```
 
 Source is processed case insensitive by default, but this can be controlled using the `-C` option as described in the [command-line section](##command-line-options) below.
@@ -232,7 +234,9 @@ chrout      = $ffd2
                                 // is defined in the kernal block
 ```
 
-Once assembly reaches the end of the block, no new symbols can be added subsequently to that scope. An alternative way to create a scope with the flexibility of adding other symbols to it is to create a namespace:
+Once assembly reaches the end of the block, no new symbols can be added subsequently to that scope. 
+
+An alternative way to create a scope with the flexibility of adding other symbols to it as needed is to create a namespace:
 
 ```
 			// in file "/libs/mylib.s"
@@ -295,7 +299,7 @@ As you can see that, while convenient, back and forward references hinder readab
 
 #### Variables
 
-Variables are named symbols like labels, but whose values can be changed as often as required. A variable is declared with the `.let` directive, followed by an assignment expression. Variables and labels cannot share the same symbol name within the same scope.
+Variables are named symbols like labels, but whose values can be changed as often as required. A variable can be declared either with the `.let` directive, followed by an assignment expression, or with the `:=` assignment operator. Variables and labels cannot share the same symbol name within the same scope.
 
 ```
             .let myvar = 34
@@ -307,7 +311,7 @@ Variables are named symbols like labels, but whose values can be changed as ofte
 Unlike labels, variables cannot be referenced in other expressions before they are declared, since variables are not preserved between passes.
 
 ```
-            .let i = j
+            i := j
             .let j = 3
 ```
 
@@ -350,6 +354,26 @@ Note that all list elements must be of the same type (either numeric or string),
     .let myarray = ["1","2","3","4"]
 	.let myarray[2] = 2 // this will cause an error
 ```
+
+#### Enumerations
+
+Enumerations can be defined, where similar to other programming languages, definitions are either explicitly given values, or whose values are auto-determined based on their order in the enumeration list.
+
+```
+	.enum GameState
+	
+		Starting
+		Intro
+		Playing
+		Cutscene
+		Finishing
+		
+	.endenum
+	
+	ld	a,GameState.Playing	// 3e 02
+```
+
+Definitions can only assigned integral values and follow the same symbol naming rules as labels and variables.
 
 ### Non-code (data) assembly
 
@@ -609,7 +633,7 @@ You can also control how the binary will be included by specifying the offset (n
 
 ### Mathematical and Conditional Operations
 
-All non-string operands are treated as math or conditional expressions.The order of operation generally follows that the .Net languages for matching operators.
+All non-string operands are treated as math or conditional expressions. The order of operation generally follows that the .Net languages for matching operators.
 
 #### Binary Operations
 
@@ -666,6 +690,18 @@ routine     lda &long_address   // load the absolute value of long_address
                                 // (truncate bank byte) into accummulator
 ```
 
+Math and logical operations on variables also support C-style compound assignments, e.g. 
+
+```
+	.let myvar = myvar + 1
+```
+
+This expression can also be written as:
+
+```
+	myvar += 1
+```
+
 #### Math Functions
 
 Several built-in math functions that can also be called as part of the expressions.
@@ -692,8 +728,6 @@ The logical constants `true` and `false` are available to conditional expression
                 .goto end
             .endif
 ```
-
-Note that no labels or variables can share these names as they are considered reserved.
 
 ## Addressing Model
 
@@ -1079,7 +1113,7 @@ If required, loops can be broken out of using the `.break` directive, or continu
 
 ```
             * = $900
-            .for i = 0, i < 512, i = i + 1
+            .for i = 0, i < 512, i += 1
                 .if * >= $1000
                     .break          // make sure assembly does not go past $1000
                 .elseif * >= $900 && * <= $980
@@ -1115,6 +1149,18 @@ Similarly, `.while` loops continue until a condition is met:
             .while * < $100
                 .byte 2
             .endwhile
+```
+
+#### Do-Whiletrue
+
+While loops can also take the do/while form:
+
+```
+		myvar := 2
+		.do
+			.echo "hello"
+			myvar += 1
+		.whiletrue myvar < 3
 ```
 
 ## CPU-Specific Assembly
@@ -1741,7 +1787,7 @@ done    rts
 <table>
 <tr><td><b>Name</b></td><td><code>.continue</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Continue the next iteration in a for-next or while loop.</td></tr>
+<tr><td><b>Definition</b></td><td>Continue the next iteration in a repetition loop.</td></tr>
 <tr><td><b>Arguments</b></td><td>None</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -1752,27 +1798,6 @@ done    rts
             .endif
             .byte 42
         .next
-</pre>
-</td></tr>
-</table>
-<table>
-<tr><td><b>Name</b></td><td><code>.comment</code>/<code>.endcomment</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set a multi-line comment block. NOTE: This directive is no longer recognized. /* and */ should be used for multi-line comments instead.</td></tr>
-<tr><td><b>Arguments</b></td><td>None</td></tr>
-<tr><td><b>Example</b></td><td>
-</table>
-<table>
-<tr><td><b>Name</b></td><td><code>.cpu</code></td></tr>
-<tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Set the assembler to target the supported CPU. See the <code>--cpu</code> option in the command-line notes below for the available options.</td></tr>
-<tr><td><b>Arguments</b></td><td><code>cpu</code></td></tr>
-<tr><td><b>Example</b></td><td>
-<pre>
-      .cpu "65816"
-      clc
-      xce
-      rep #%00110000
 </pre>
 </td></tr>
 </table>
@@ -1791,6 +1816,21 @@ done    rts
                 .echo "Program Counter is some value other than $100"
                 .break
         .endswitch
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.do</code>/<code>.whiletrue</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Repeat until codition is met. Similar to <code>.while</code>/<code>.endwhile</code>, but with the condition not checked until first loop execution.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>condition</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        * = $0000
+		.do
+			nop
+		.whiletrue * < 1
+		// > ea
 </pre>
 </td></tr>
 </table>
@@ -1867,6 +1907,23 @@ Note: <code>none</code> is default and will not be affected by <code>.map</code>
         .end                // stop everything
 done    ...                 // assembly will never
                             // reach here!
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.enum</code>/<code>.enum</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Define an enumeration. Definitions within the enumeration can be given explicit values, like labels, are can be auto-assigned values based on their order in the enumeration list.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>type name</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+        .enum PlayerDirection
+			left = 1
+			right
+			up
+			down
+		.endenum
+		lda #PlayerDirection.up	// a9 03
 </pre>
 </td></tr>
 </table>
@@ -2003,7 +2060,7 @@ mylabel		= 3
 </table>
 <table>
 <tr><td><b>Name</b></td><td><code>.format</code></td></tr>
-<tr><td><b>Alias</b></td><td><code>target</code> (deprecated)</td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Set the format of the assembly output. This directive cannot be invoked once assembly has begun. See the <code>--format</code> option in the command-line notes below for the available formats. Also, note that this directive will have no effective if the <code>--patch</code> option is passed.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>format</code></td></tr>
 <tr><td><b>Example</b></td><td>
@@ -2047,7 +2104,7 @@ GLOBAL_LABEL    .global 33
 <table>
 <tr><td><b>Name</b></td><td><code>.goto</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Go to the specified label and resume assembly there. Scoped labels are not supported.</td></tr>
+<tr><td><b>Definition</b></td><td>Go to the specified label and resume assembly there. Scoped labels and previously defined labels are only supported if defined with the <code>.label</code> directive.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>label</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2097,6 +2154,19 @@ boundscheck .function amount, bound
                 .errorif amount > bound, "Out of bounds!"
             .endfunction
             .invoke boundscheck(*+variable, $1000)
+</pre>
+</td></tr>
+</table>
+<table>
+<tr><td><b>Name</b></td><td><code>.label</code></td></tr>
+<tr><td><b>Alias</b></td><td>None</td></tr>
+<tr><td><b>Definition</b></td><td>Reserves a label to be used for <code>.goto</code> jumps. This directive is only necessary if the <code>.goto</code> statement is referring back to a label previously processed by the assembler, so to avoid label redefinition errors.</td></tr>
+<tr><td><b>Arguments</b></td><td><code>expression</code></td></tr>
+<tr><td><b>Example</b></td><td>
+<pre>
+ten		.label
+		.echo "hello"
+twenty	.goto ten
 </pre>
 </td></tr>
 </table>
@@ -2200,7 +2270,7 @@ print       .macro  value = 13, printsub = $ffd2
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Maps a character or range of characters to custom binary output in the selected encoding. Note: <code>none</code> is not affected by <code>.map</code> and <code>.unmap</code> directives. It is recommended to represent individual char literals as strings.
 </td></tr>
-<tr><td><b>Arguments</b></td><td><code>start[, end]</code>/<br>
+<tr><td><b>Arguments</b></td><td><code>start[, end]</code>,<code>code</code>/<br>
 <code>"&lt;start&gt;&lt;end&gt;"</code>,<code>code</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
@@ -2459,15 +2529,15 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Name</b></td><td><code>.while</code>/<code>.endwhile</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Repeat until codition is met. Similar to <code>.for</code>/<code>.next</code>, but without explicit condition checking and loop variable iterations.</td></tr>
+<tr><td><b>Definition</b></td><td>Repeat until codition is met. Similar to <code>.do</code>/<code>.whiletrue</code>, but with the condition checked before loop execution.</td></tr>
 <tr><td><b>Arguments</b></td><td><code>condition</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>
-        .let n = 0
+        n := 0
         .while n &lt; 256
             ld b,n
             ld (hl),b
-            .let n = n +1
+            n += 1
             inc hl
         .endwhile
 </pre>
@@ -2835,7 +2905,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <table>
 <tr><td><b>Option</b></td><td><code>--checksum</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
-<tr><td><b>Definition</b></td><td>Display SHA1 hash for output file after successful assembly.</td></tr>
+<tr><td><b>Definition</b></td><td>Display MDA5 hash for output file after successful assembly.</td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>6502.Net.exe myasm.asm --checksum</pre>
 </td></tr>
@@ -2892,7 +2962,7 @@ message     .cstring "HELLO, HIGH CODE!"
 <tr><td><b>Option</b></td><td><code>--dsections</code></td></tr>
 <tr><td><b>Alias</b></td><td>None</td></tr>
 <tr><td><b>Definition</b></td><td>Define one or more sections.</td></tr>
-<tr><td><b>Parameter</b></td><td><code>&lt;name&gt;,&lt;starts&gt;,&lt;ends&gt;</code></td></tr>
+<tr><td><b>Parameter</b></td><td><code>&lt;name&gt;,&lt;starts&gt;[,&lt;ends&gt;]</code></td></tr>
 <tr><td><b>Example</b></td><td>
 <pre>6502.Net.exe --dsections=zp,$02,$100 bss,$033c,$03ff myasm.asm -o myoutput</pre>
 </td></tr>
@@ -3258,18 +3328,16 @@ will produce a file called "config.json" in the assembly output path with the fo
         "mysource.s",
         "/lib/mylib.s"
     ],
-    "sections": [
-        {
-            "name": "zp",
+    "sections": {
+        "zp": {
             "starts": "$02",
             "ends": "$100"
         },
-        {
-            "name": "text",
+        "text": {
             "starts": "$0801",
             "ends": "$a000"
         }
-    ],
+    },
     "target": {
         "binaryFormat": "cbm",
         "cpu": "6502i"
