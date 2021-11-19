@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 2.8.0.1
+Version 2.8.1.1
 
 ## Table of Contents
 
@@ -30,6 +30,7 @@ Version 2.8.0.1
 - [Mathematical and Conditional Operations](#mathematical-and-conditional-operations)
   - [Binary Operations](#binary-operations)
   - [Unary Operations](#unary-operations)
+  - [Ternary Operations](#ternary-operations)
   - [Built-in functions](#math-functions)
   - [Math and Logical Constants](#math-and-logical-constants)
 - [Addressing Model](#addressing-model)
@@ -355,6 +356,13 @@ Note that all list elements must be of the same type (either numeric or string),
 	.let myarray[2] = 2 // this will cause an error
 ```
 
+String constants act like arrays for the purpose of extracting individual character elements:
+
+```
+	mystring := "HELLO, WORLD"
+	mychar := mystring[1] // 'E'
+```
+
 #### Enumerations
 
 Enumerations can be defined, where similar to other programming languages, definitions are either explicitly given values, or whose values are auto-determined based on their order in the enumeration list.
@@ -633,7 +641,17 @@ You can also control how the binary will be included by specifying the offset (n
 
 ### Mathematical and Conditional Operations
 
-All non-string operands are treated as math or conditional expressions. The order of operation generally follows that the .Net languages for matching operators.
+All non-string operands are treated as math or conditional expressions. The order of operation generally follows that the .Net languages for matching operators. In addition, binary operations on variables also support compound assignments, e.g. the increment expression:
+
+```
+	.let myvar = myvar + 1
+```
+
+can expression can also be written as:
+
+```
+	myvar += 1
+``	
 
 #### Binary Operations
 
@@ -656,6 +674,7 @@ All non-string operands are treated as math or conditional expressions. The orde
 | !=            | Not equal to                   |
 | >=            | Greater than or equal to       |
 | >             | Greater than                   |
+| <=>			| < -1, == 0, > 1				 |
 | &&            | Logical AND                    |
 | &#124;&#124;  | Logical OR                     |
 
@@ -690,17 +709,15 @@ routine     lda &long_address   // load the absolute value of long_address
                                 // (truncate bank byte) into accummulator
 ```
 
-Math and logical operations on variables also support C-style compound assignments, e.g. 
+#### Ternary operation
+
+| Operator      | Meaning                                |
+| :-----------: | :------------------------------------- |
+| a?b:c			| if a then b else c					 |
 
 ```
-	.let myvar = myvar + 1
-```
-
-This expression can also be written as:
-
-```
-	myvar += 1
-```
+	boundary = cpu=="65816" ? 0x10000 : 0x1000
+``` 
 
 #### Math Functions
 
