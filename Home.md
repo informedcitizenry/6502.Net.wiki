@@ -651,7 +651,7 @@ can expression can also be written as:
 
 ```
 	myvar += 1
-``	
+```	
 
 #### Binary Operations
 
