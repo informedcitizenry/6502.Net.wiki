@@ -1,6 +1,6 @@
 # 6502.Net, A .Net-Based Cross-Assembler for Several 8-Bit Microprocessors.
 
-Version 3.0
+Version 3.1
 
 # Table of Contents
 
@@ -120,6 +120,7 @@ Version 3.0
     - [**.endmacro**](#endmacro)
     - [**.endnamespace**](#endnamespace)
     - [**.endpage**](#endpage)
+    - [**.endproc**](#endproc)
     - [**.endrelocate**](#endrelocate)
     - [**.endrepeat**](#endrepeat)
     - [**.endswitch**](#endswitch)
@@ -154,6 +155,7 @@ Version 3.0
     - [**.mx16**](#mx16)
     - [**.namespace**](#namespace)
     - [**.page**](#page)
+    - [**.proc**](#proc)
     - [**.pseudopc**](#pseudopc)
     - [**.realpc**](#realpc)
     - [**.relocate**](#relocate)
@@ -326,7 +328,7 @@ Numeric data will generally be the most common type of data the programmer will 
 | Hexadecimal           | `$ffd2`, `0x2A`, `$f.29`             |
 | Hexadecimal Exponent  | `$1.ffa4p+15`, `0x1.5P5`             |
 
-Use underscores to separate digits to aid in reading (e.g, `0xffff_ffff`). 
+Use underscores to separate digits to aid in reading (e.g, `0xffff_ffff`). In addition, floating point representations of NaN can be expressed using `NaN`.
 
 Be aware that decimal numbers with leading zeros are considered octal (and so any `8` and `9` digits that followed would be illegal). 
 
@@ -703,6 +705,7 @@ Constants can be forward referenced, and also must be unique in name--as they ar
 | `MATH_E`     | Constant *e*                                |
 | `MATH_PI`    | Constant π                                  |
 | `MATH_TAU`   | Constant τ (2×π)                            |
+| `NaN`        | Floating-point NaN                          |
 | `true`       | Literal true                                |
 | `UINT8_MAX`  | Unsigned 8-bit maximum value (255)          |
 | `UINT8_MIN`  | Unsigned 8-bit minimum value (0)            |
@@ -1455,7 +1458,7 @@ Blocks without preceding labels are considered anonymous and all symbols defined
 done rts // done is inaccessible outside this block
     .block
 ```
-Scopes defined by **`.block`** can only be used once.
+Scopes defined by **`.block`** can only be created once.
 
 See also [**.namespace**](#namespace).
 
@@ -1701,6 +1704,12 @@ Closes the current declaration of a namespace block. See [**.namespace**](#names
 *Operands:* None
 
 Closes a page block. See [**.page**](#page) below for definition and usage.
+
+### **`.endproc`**
+
+*Operands:* None
+
+Closes a procedure block. See [**.proc**](#proc) below for definition and usage.
 
 ### **`.endrelocate`**
 
@@ -2448,6 +2457,28 @@ Ensures that the block of code resides within the same page. Useful for time-sen
     nop
     jmp - 
     .endpage
+```
+
+### **`.proc`**
+
+*Operands:* None
+
+Define a procedure block for symbols. Similar to [**.block.**](#block), where the label preceding the directive is treated like a regular label, but defines a scope, and enclosed symbols are referenced from elsewhere using dot-notation. The statements within the block will only compile if the directive is preceded by a label, and procedure scope symbols are referenced from elsewhere at least once.
+
+Procedure blocks are closed with the **`.endproc`** directive. 
+
+This is useful if packaged in shared libraries or in debugging, since it guarantees routines are only assembled if actually called. 
+
+```
+somelibproc .proc
+        lda #0
+        sta 53280
+        sta 53281
+        rts
+       .endproc
+       ...
+
+        jsr somelibproc // somelibproc routine is assembled.
 ```
 
 ### **`.pseudopc`**
