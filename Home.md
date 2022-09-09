@@ -83,7 +83,7 @@ The output filename can be set with the `-o`/`--output` option.
 6502.net.exe mygame.asm -o mygame.prg
 ```
 
-If not set, the output filename defaults to `a.out`. See the [section on options](#command-line-options) below for more details. 
+If not set, the output filename defaults to `a.out`. See the [section on options](https://github.com/informedcitizenry/6502.Net/wiki/Reference#command-line-options) for more details. 
 
 ## Syntax
 
