@@ -1995,7 +1995,7 @@ The exponential of *e*.
 
 ### **`filter(`** *`expression`* **`,`** *`predicate`* **`)`**
 
-Copy the array or string expression and filter down to those elements that cause the predicate to return true. The predicate is a user-provided [function expression](#function-expressions).
+Copy the array or string expression and filter down to those elements that cause the predicate to return true. The predicate is a user-provided [function expression](https://github.com/informedcitizenry/6502.Net/wiki#function-expressions).
 
 ```
     .let str = "HELLO"
@@ -2010,7 +2010,7 @@ Round down.
     floor(1.9) // 1
 ```
 
-### **`format(`** *`format`* [ **`,`** *`expression`* { **`,`** *`expession`* } ] **`)`**
+### **`format(`** *`format`* [ **`,`** *`expression`* { **`,`** *`expression`* } ] **`)`**
 
 Converts objects to a string in the format specified. The format string must adhere to [Microsoft .Net standards](https://docs.microsoft.com/en-us/dotnet/standard/base-types/standard-numeric-format-strings).
 
@@ -2076,7 +2076,7 @@ Casts a signed number between -8388608 and 8388607 into its unsigned form.
 
 ### **`map(`** *`array`* **`,`** *`transform`* **`)`**
 
-Creates a copy of the array whose elements are results of the transform, a user-provided [function expression](#function-expressions).
+Creates a copy of the array whose elements are results of the transform, a user-provided [function expression](https://github.com/informedcitizenry/6502.Net/wiki#function-expressions).
 
 ```
     .let bits = [0,1,2,3,4,5,6,7]
@@ -2122,7 +2122,7 @@ Generate a random number within the specified range of numbers. Both arguments c
 
 ### **`reduce(`** *`array`* **`,`** *`function`* **`)`**
 
-Reduce the content of the array parameter to a value as determined by the [function expression](#function-expressions) parameter. 
+Reduce the content of the array parameter to a value as determined by the [function expression](https://github.com/informedcitizenry/6502.Net/wiki#function-expressions) parameter. 
 
 ```
     .let arr = [1,2,3,4]
