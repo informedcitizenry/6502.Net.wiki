@@ -47,17 +47,17 @@ Version 3.2
   - [65816](#65816)
   - [M65 Quad Modes](#m65-quad-modes)
   - [Z80 Implied Accumulator Mode](#z80-implied-mode)
-- [Reference](#reference)
-  - [How to Use](#how-to-use)
-  - [Pseudo-Ops](#pseudo-ops)
-  - [Other Directives](#other-directives)
-  - [Built-in Functions](#built-in-functions)
-  - [Command Line Options](#command-line-options)
-   - [Output](#output)
-   - [Directing Assembly](#directing-assembly)
-   - [Diagnostics](#diagnostics)
-   - [Config](#config)
-- [Licensing and Legal](#licensing-and-legal)
+- [Reference](https://github.com/informedcitizenry/6502.Net/wiki/Reference)
+  - [How to Use](https://github.com/informedcitizenry/6502.Net/wiki/Reference#how-to-use)
+  - [Pseudo-Ops](https://github.com/informedcitizenry/6502.Net/wiki/Reference#pseudo-ops)
+  - [Other Directives](https://github.com/informedcitizenry/6502.Net/wiki/Reference#other-directives)
+  - [Built-in Functions](https://github.com/informedcitizenry/6502.Net/wiki/Reference#built-in-functions)
+  - [Command Line Options](https://github.com/informedcitizenry/6502.Net/wiki/Reference#command-line-options)
+   - [Output](https://github.com/informedcitizenry/6502.Net/wiki/Reference#output)
+   - [Directing Assembly](https://github.com/informedcitizenry/6502.Net/wiki/Reference#directing-assembly)
+   - [Diagnostics](https://github.com/informedcitizenry/6502.Net/wiki/Reference#diagnostics)
+   - [Config](https://github.com/informedcitizenry/6502.Net/wiki/Reference#config)
+- [Licensing and Legal](https://github.com/informedcitizenry/6502.Net/wiki/Reference#licensing-and-legal)
 
 # Overview
 
@@ -391,7 +391,7 @@ Arithmetic operators are available both to numeric types and string types, which
 
 The pre and postfix increment and decrement operators are only available to [variables](#variables).
 
-The byte and word extraction operators evaluate at the end of the full expression and thus are lowest in precendece, such that the expressions `<$ffd2+1` and `<($ffd2+1)` are identical.
+The byte and word extraction operators evaluate at the end of the full expression and thus are lowest in precedece, such that the expressions `<$ffd2+1` and `<($ffd2+1)` are identical.
 
 ### Binary Operators
 
@@ -512,7 +512,7 @@ Certain built-in functions like **`filter`** and **`map`** require function expr
     // pots is [2,4,9,16]
 ```
 
-If the arrow function takes the form of the block, the same restrictions that apply to regular [function definitions](#function) apply.
+If the arrow function takes the form of the block, the same restrictions that apply to regular [function definitions](https://github.com/informedcitizenry/6502.Net/wiki/Reference#function) apply.
 
 # Symbols
 
@@ -577,7 +577,7 @@ Like standard labels, anonymous labels can be used in expressions as well:
 
 Constants are symbols that, like labels, make it convenient to represent addresses or values that referenced from other parts of code. 
 
-A constant is defined using the assignment **`=`** operator or the [**.equ**](#equ) directive. 
+A constant is defined using the assignment **`=`** operator or the [**.equ**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#equ) directive. 
 
 ```
 CHROUT = $ffd2
@@ -750,7 +750,7 @@ myblock     .block
             jmp -       
 ```
 
-See the definitions for [**.block**](#block) and [**.namespace**](#namespace) below for details on how to define and use scope blocks.
+See the definitions for [**.block**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#block) and [**.namespace**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#namespace) for details on how to define and use scope blocks.
 
 ### Reserved Words
 
@@ -771,7 +771,7 @@ As code is generated, the assembler internally keeps track of the program counte
     * = $c000
     lda score
 ```
-The program counter can never be assigned a value less than its current address, and it can never exceed the maximum 16-bit address, 65535. This is true even if the target architecture supports long (24-bit) addressing. See the [**.bank**](#bank) directive on how to get around this limitation.
+The program counter can never be assigned a value less than its current address, and it can never exceed the maximum 16-bit address, 65535. This is true even if the target architecture supports long (24-bit) addressing. See the [**.bank**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#bank) directive on how to get around this limitation.
 
 # CPU-Specific Assembly
 
@@ -794,7 +794,7 @@ You can change this behavior explicitly by pre-fixing the operand with the bit-s
             // long jsr to bank 0 $ffd2
             jsr [24] $ffd2  // > .c005 22 d2 ff 00
 ```
-See also `--Wambiguous-zp` in the [command-line options](#command-line-options) section.
+See also `--Wambiguous-zp` in the [command-line options](https://github.com/informedcitizenry/6502.Net/wiki/Reference#command-line-options) section.
 
 ## 65xx Long Branch Pseudo Mnemonics
 
@@ -825,7 +825,7 @@ If either the `--cpu` option argument or **`.cpu`** directive argument is **`"65
 
 Immediate addressing in 65816 mode can emit different output based on the `p` register status. Eight-bit modes for registers are default, but 6502.Net can either infer the size when assembling **`rep`** and **`sep`** operations, or explicitly be told which size to use for which register in order to assemble the correct number of bytes for immediate mode operations. For automatically attempting to infer the register size, you can pass the command-line option `--autosize-registers` or include the **`.auto`** directive in your source. Conversely, the **`.manual`** directive turns this behavior off.
 
-See [**.auto**](#auto), [**.m8**](#m8), [**.m16**](#m16), [**.manual**](#manual), [**.mx8**](#mx8), [**.mx16**](#mx16), [**.x8**](#x8), and [**.x16**](#x16).
+See [**.auto**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#auto), [**.m8**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#m8), [**.m16**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#m16), [**.manual**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#manual), [**.mx8**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#mx8), [**.mx16**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#mx16), [**.x8**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#x8), and [**.x16**](https://github.com/informedcitizenry/6502.Net/wiki/Reference#x16).
 
 ## M65 Quad Modes
 
